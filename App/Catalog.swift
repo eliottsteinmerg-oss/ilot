@@ -10,9 +10,10 @@ struct KnownApp: Identifiable {
     /// Nom plus court pour tenir sous l'icône.
     var label: String? = nil
     var id: String { name }
+    var title: String { Lang.word(label ?? name) }
 
     var item: IlotItem {
-        IlotItem(title: label ?? name, symbol: symbol, color: color, kind: kind, target: urls.first ?? name)
+        IlotItem(title: title, symbol: symbol, color: color, kind: kind, target: urls.first ?? Lang.word(name))
     }
 }
 
@@ -25,12 +26,34 @@ enum Catalog {
     /// Lien iCloud du raccourci prêt à installer. nil tant qu'il n'existe pas.
     static let shortcutLink: URL? = nil
 
-    /// Les noms à écrire dans les « Si » du raccourci.
-    static var needShortcut: [String] { apple.filter { [.app, .torch, .phone, .messages, .facetime].contains($0.kind) }.map(\.name) }
+    private static let shortcutKinds: [IlotKind] = [.app, .torch, .phone, .messages, .facetime]
+
+    /// L'app d'origine d'une case, même si son nom a été changé.
+    static func known(_ item: IlotItem) -> KnownApp? {
+        (apple + others).first { app in
+            guard app.kind == item.kind else { return false }
+            switch item.kind {
+            case .url: return app.urls.first == item.target
+            case .app: return Lang.variants(app.name).contains(item.target)
+            case .shortcut: return false
+            default: return true
+            }
+        }
+    }
+
+    /// Les noms à écrire dans les « Si » du raccourci : ceux que l'îlot renvoie vraiment.
+    @MainActor static var needShortcut: [String] {
+        let mine = MenuStore.shared.groups.flatMap(\.items)
+        return apple.filter { shortcutKinds.contains($0.kind) }.map { app in
+            mine.first { known($0)?.id == app.id }?.target ?? Lang.word(app.name)
+        }
+    }
+
+    @MainActor static var torchName: String { MenuStore.shared.groups.flatMap(\.items).first { $0.kind == .torch }?.target ?? Lang.word("Lampe torche") }
 
     static let apple: [KnownApp] = [
         KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", kind: .app, label: "Caméra"),
-        KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch, label: "Lampe"),
+        KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch, label: "Flash"),
         KnownApp(name: "Minuteur", symbol: "timer", color: "orange", kind: .timer),
         KnownApp(name: "Notes", symbol: "note.text", color: "yellow", urls: ["mobilenotes://"]),
         KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", kind: .app),
@@ -64,10 +87,10 @@ enum Catalog {
 
     static var defaults: [IlotGroup] {
         [
-            IlotGroup(title: "Essentiel", symbol: "square.grid.2x2.fill", color: "blue",
+            IlotGroup(title: L("Essentiel"), symbol: "square.grid.2x2.fill", color: "blue",
                       items: items("Appareil photo", "Lampe torche", "Minuteur", "Notes", "Calculette")),
-            IlotGroup(title: "Contact", symbol: "person.fill", color: "green", items: items("Téléphone", "Messages", "FaceTime")),
-            IlotGroup(title: "Médias", symbol: "music.note", color: "pink", items: items("Musique", "Photos", "Podcasts", "Plans")),
+            IlotGroup(title: L("Contact"), symbol: "person.fill", color: "green", items: items("Téléphone", "Messages", "FaceTime")),
+            IlotGroup(title: L("Médias"), symbol: "music.note", color: "pink", items: items("Musique", "Photos", "Podcasts", "Plans")),
         ]
     }
 }

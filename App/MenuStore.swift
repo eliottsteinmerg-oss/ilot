@@ -33,15 +33,23 @@ final class MenuStore {
                         item.kind = kind
                     }
                     if item.kind == .torch { item.target = "Lampe torche" }
-                    // Cinq cases par rangée : les noms longs ne tiennent plus.
-                    if item.title == "Appareil photo" { item.title = "Caméra" }
-                    if item.title == "Lampe torche" { item.title = "Lampe" }
                     return item
                 }
                 return group
             }
             for (index, color) in ["blue", "green", "pink"].enumerated() where groups.indices.contains(index) && groups[index].color == nil {
                 groups[index].color = color
+            }
+            // Les noms d'origine suivent la langue de l'iPhone. Ceux que l'utilisateur a changés restent.
+            for g in groups.indices {
+                for word in ["Essentiel", "Contact", "Médias"] where Lang.variants(word).contains(groups[g].title) {
+                    groups[g].title = Lang.word(word)
+                }
+                for i in groups[g].items.indices {
+                    guard let known = Catalog.known(groups[g].items[i]) else { continue }
+                    let names = Lang.variants(known.label ?? known.name).union(Lang.variants(known.name)).union(["Lampe", "Lamp"])
+                    if names.contains(groups[g].items[i].title) { groups[g].items[i].title = known.title }
+                }
             }
             // Un groupe compte cinq cases : la sixième part dans un autre groupe.
             for index in groups.indices {
@@ -81,12 +89,12 @@ final class MenuStore {
 
     func add(_ item: IlotItem, to group: Int) {
         guard groups.indices.contains(group), groups[group].items.count < IlotMenu.maxItems else { return }
-        change("\(item.title) est dans ton îlot") { $0[group].items.append(item) }
+        change(L("\(item.title) est dans ton îlot")) { $0[group].items.append(item) }
     }
 
     func replace(_ id: String, with item: IlotItem) {
         guard let (g, i) = place(id) else { return }
-        change("\(item.title) est dans ton îlot") { $0[g].items[i] = item }
+        change(L("\(item.title) est dans ton îlot")) { $0[g].items[i] = item }
     }
 
     func update(_ item: IlotItem) {
@@ -105,28 +113,28 @@ final class MenuStore {
 
     func remove(_ id: String) {
         guard let (g, i) = place(id) else { return }
-        change("\(groups[g].items[i].title) est retiré") { $0[g].items.remove(at: i) }
+        change(L("\(groups[g].items[i].title) est retiré")) { $0[g].items.remove(at: i) }
     }
 
     /// Échange deux fonctions : les autres gardent leur case.
     func swap(_ id: String, with other: String) {
         guard id != other, let (g1, i1) = place(id), let (g2, i2) = place(other) else { return }
-        change("Fonctions échangées") {
+        change(L("Fonctions échangées")) {
             let first = $0[g1].items[i1]
             $0[g1].items[i1] = $0[g2].items[i2]
             $0[g2].items[i2] = first
         }
     }
 
-    func reset() { change("Menu de départ remis") { $0 = Catalog.defaults } }
+    func reset() { change(L("Menu de départ remis")) { $0 = Catalog.defaults } }
 
     func undo() {
         guard let previous = history.popLast() else {
-            toast = Toast(text: "Rien à annuler")
+            toast = Toast(text: L("Rien à annuler"))
             return
         }
         groups = previous
         save()
-        toast = Toast(text: "C’est annulé")
+        toast = Toast(text: L("C’est annulé"))
     }
 }

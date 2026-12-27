@@ -55,7 +55,7 @@ struct IslandLeading: View {
                 .monospacedDigit()
                 .foregroundStyle(.white)
         } else {
-            Button(intent: IslandGroupIntent(group: state.picksMinutes ? state.group : -1)) {
+            Button(intent: IslandGroupIntent(group: state.picksMinutes || state.picksLight ? state.group : -1)) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
@@ -75,9 +75,10 @@ struct IslandTrailing: View {
     private var title: String {
         if let failing = state.failing {
             let kind = attributes.menu.flatMap(\.items).first { $0.id == failing }?.kind
-            return kind == .timer ? "Autoriser" : "Raccourci"
+            return kind == .timer ? L("Autoriser") : L("Raccourci")
         }
-        if state.picksMinutes { return "Minuteur" }
+        if state.picksMinutes { return L("Minuteur") }
+        if state.picksLight { return L("Flash") }
         return attributes.menu.indices.contains(state.group) ? attributes.menu[state.group].title : ""
     }
 
@@ -121,6 +122,8 @@ struct IslandRow: View {
         Group {
             if state.picksMinutes {
                 minutes
+            } else if state.picksLight {
+                LightRow(level: state.light, returnsChoice: attributes.returnsChoice)
             } else if attributes.menu.indices.contains(state.group) {
                 items(attributes.menu[state.group].items)
             } else {
@@ -129,7 +132,7 @@ struct IslandRow: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 57)
-        .id(state.picksMinutes ? 100 : state.group)
+        .id(state.picksMinutes ? 100 : state.picksLight ? 101 : state.group)
         // L'ancienne page part aussitôt : rien ne se chevauche.
         .transition(AnyTransition.asymmetric(insertion: AnyTransition(.blurReplace), removal: .identity))
     }
@@ -198,13 +201,52 @@ struct IslandRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.title)
 
-        if attributes.returnsChoice && item.kind != .timer {
+        if attributes.returnsChoice && item.kind != .timer && item.kind != .torch {
             Button(intent: IslandChooseIntent(item: item.id)) { tile }.buttonStyle(.plain)
-        } else if !failing && [.app, .timer].contains(item.kind) {
+        } else if !failing && [.app, .timer, .torch].contains(item.kind) {
             Button(intent: IslandItemIntent(item: item.id)) { tile }.buttonStyle(.plain)
         } else {
             // Le lien passe par notre app, qui ouvre aussitôt la bonne.
             Link(destination: URL(string: "ilot://run/\(item.id)")!) { tile }
+        }
+    }
+}
+
+/// L'intensité du flash. iOS n'accepte pas de glisser dans l'îlot : on touche l'endroit voulu.
+struct LightRow: View {
+    let level: Int
+    let returnsChoice: Bool
+
+    var body: some View {
+        GeometryReader { space in
+            let thumb = CGSize(width: 42, height: 27)
+            let x = (space.size.width - thumb.width) * CGFloat(level) / 100
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.2)).frame(height: 7)
+                Capsule().fill(.yellow).frame(width: x + thumb.width / 2, height: 7).opacity(level > 0 ? 1 : 0)
+                Capsule().fill(.white).frame(width: thumb.width, height: thumb.height).offset(x: x)
+                HStack(spacing: 0) {
+                    ForEach([0, 25, 50, 75, 100], id: \.self) { value in
+                        zone(value)
+                            .accessibilityLabel(value == 0 ? Text("Éteint") : Text("\(value) % de lumière"))
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .animation(.snappy, value: level)
+        }
+        .padding(.horizontal, 6)
+    }
+
+    @ViewBuilder
+    private func zone(_ value: Int) -> some View {
+        // Presque transparent, sinon iOS ignore l'appui.
+        let area = Color.white.opacity(0.001).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        if returnsChoice {
+            Button(intent: IslandLightIntent(level: value)) { area }.buttonStyle(.plain)
+        } else {
+            // Sans raccourci, seule notre app à l'écran peut garder la lampe allumée.
+            Link(destination: URL(string: "ilot://torch/\(value)")!) { area }
         }
     }
 }

@@ -15,9 +15,9 @@ enum Reach: String, CaseIterable, Identifiable {
         }
     }
 
-    var name: String { ["Appeler", "Message", "FaceTime"][index] }
+    var name: String { [L("Appeler"), L("Message"), L("FaceTime")][index] }
     var symbol: String { ["phone.fill", "message.fill", "video.fill"][index] }
-    var question: String { ["Qui veux-tu appeler ?", "À qui veux-tu écrire ?", "Qui veux-tu appeler en FaceTime ?"][index] }
+    var question: String { [L("Qui veux-tu appeler ?"), L("À qui veux-tu écrire ?"), L("Qui veux-tu appeler en FaceTime ?")][index] }
     private var scheme: String { ["tel:", "sms:", "facetime:"][index] }
     private var index: Int { Self.allCases.firstIndex(of: self)! }
 
@@ -68,7 +68,7 @@ final class PersonPicker: NSObject, CNContactPickerDelegate {
     func contactPickerDidCancel(_ picker: CNContactPickerViewController) { Self.current = nil }
 
     private func finish(_ contact: CNContact, _ address: String?) {
-        let name = [contact.givenName, contact.nickname, contact.familyName, contact.organizationName].first { !$0.isEmpty } ?? "Contact"
+        let name = [contact.givenName, contact.nickname, contact.familyName, contact.organizationName].first { !$0.isEmpty } ?? L("Contact")
         if let address, let item = reach.item(name: name, address: address) {
             // On attend que la liste soit refermée.
             let done = done

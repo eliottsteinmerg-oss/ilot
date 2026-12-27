@@ -72,7 +72,7 @@ struct AskIslandIntent: LiveActivityIntent {
 
 struct IlotShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: ShowIslandIntent(), phrases: ["Ouvrir \(.applicationName)"],
+        AppShortcut(intent: ShowIslandIntent(), phrases: ["Ouvrir \(.applicationName)", "Open \(.applicationName)"],
                     shortTitle: "Ouvrir l’îlot", systemImageName: "square.grid.2x2.fill")
     }
 }

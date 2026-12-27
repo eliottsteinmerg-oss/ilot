@@ -3,9 +3,9 @@ import SwiftUI
 
 /// iOS éteint la lampe d'une app en arrière-plan. Sans le raccourci, elle s'allume donc ici.
 struct TorchView: View {
+    @State var level: Float = 1
     let close: () -> Void
     @State private var on = false
-    @State private var level: Float = 1
     @State private var available = true
 
     var body: some View {

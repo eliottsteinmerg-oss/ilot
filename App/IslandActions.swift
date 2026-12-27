@@ -23,6 +23,10 @@ enum Haptics {
 enum IslandActions {
     static func use(_ id: String) async {
         guard let item = await MenuStore.shared.item(id) else { return }
+        if item.kind == .torch {
+            Haptics.islandLight()
+            return await updateIsland { $0.picksLight = true; $0.failing = nil }
+        }
         guard item.kind == .timer, AlarmManager.shared.authorizationState == .authorized else { return await fail(id) }
         Haptics.islandLight()
         await updateIsland { $0.picksMinutes = true; $0.failing = nil }

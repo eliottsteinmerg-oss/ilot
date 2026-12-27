@@ -4,7 +4,7 @@ import SwiftUI
 enum Gesture {
     case backTap, actionButton
 
-    var name: String { self == .backTap ? "Double tap au dos" : "Bouton Action" }
+    var name: String { self == .backTap ? L("Double tap au dos") : L("Bouton Action") }
 
     static let current: Gesture = {
         var system = utsname()
@@ -20,13 +20,13 @@ enum Gesture {
     var steps: [String] {
         switch self {
         case .backTap:
-            ["Dans Raccourcis, crée un raccourci avec l’action « Ouvrir l’îlot ».",
-             "Va dans Réglages > Accessibilité > Toucher > Toucher le dos de l’appareil.",
-             "Choisis « Toucher deux fois », puis ton raccourci."]
+            [L("Dans Raccourcis, crée un raccourci avec l’action « Ouvrir l’îlot »."),
+             L("Va dans Réglages > Accessibilité > Toucher > Toucher le dos de l’appareil."),
+             L("Choisis « Toucher deux fois », puis ton raccourci.")]
         case .actionButton:
-            ["Va dans Réglages > Bouton Action.",
-             "Fais glisser jusqu’à Raccourci.",
-             "Choisis Îlot, puis « Ouvrir l’îlot »."]
+            [L("Va dans Réglages > Bouton Action."),
+             L("Fais glisser jusqu’à Raccourci."),
+             L("Choisis Îlot, puis « Ouvrir l’îlot ».")]
         }
     }
 }
@@ -95,7 +95,7 @@ struct IntroView: View {
         }
     }
 
-    private func heading(_ title: String, _ text: String?) -> some View {
+    private func heading(_ title: LocalizedStringKey, _ text: LocalizedStringKey?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.largeTitle.bold())
             if let text { Text(text).foregroundStyle(.secondary) }

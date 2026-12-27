@@ -27,7 +27,7 @@ struct ItemSheet: View {
                     }
                     Section {
                         NavigationLink {
-                            AppPicker(title: "Remplacer \(item.title)") { new in
+                            AppPicker(title: L("Remplacer \(item.title)")) { new in
                                 withAnimation(.snappy) { store.replace(id, with: new) }
                                 close()
                             }
@@ -87,8 +87,8 @@ struct ShortcutName: View {
     private func save() {
         guard var new = MenuStore.shared.item(item.id), new.target != name else { return }
         // Tant que la case n'a pas son propre nom, elle prend celui du raccourci.
-        if new.title == "Raccourci" || new.title == String(new.target.prefix(14)) { new.title = String(name.prefix(14)) }
-        if new.title.isEmpty { new.title = "Raccourci" }
+        if new.title == L("Raccourci") || new.title == String(new.target.prefix(14)) { new.title = String(name.prefix(14)) }
+        if new.title.isEmpty { new.title = L("Raccourci") }
         new.target = name
         MenuStore.shared.update(new)
     }
@@ -102,7 +102,7 @@ struct LookEditor: View {
         IconEditor(title: $item.title, symbol: $item.symbol, color: $item.color)
             .onDisappear {
                 // Un seul retour en arrière pour toute la modification.
-                if item.title.trimmingCharacters(in: .whitespaces).isEmpty { item.title = "Sans nom" }
+                if item.title.trimmingCharacters(in: .whitespaces).isEmpty { item.title = L("Sans nom") }
                 withAnimation(.snappy) { MenuStore.shared.update(item) }
             }
     }
@@ -120,7 +120,7 @@ struct GroupSheet: View {
                 .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
         }
         .onDisappear {
-            if group.title.trimmingCharacters(in: .whitespaces).isEmpty { group.title = "Groupe" }
+            if group.title.trimmingCharacters(in: .whitespaces).isEmpty { group.title = L("Groupe") }
             withAnimation(.snappy) { MenuStore.shared.update(group) }
         }
     }
@@ -259,8 +259,8 @@ struct AppPicker: View {
     private let grid = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     private func free(_ apps: [KnownApp]) -> [KnownApp] {
-        let used = Set(MenuStore.shared.groups.flatMap(\.items).map { $0.kind.rawValue + $0.target })
-        return apps.filter { !used.contains($0.item.kind.rawValue + $0.item.target) }
+        let used = Set(MenuStore.shared.groups.flatMap(\.items).compactMap { Catalog.known($0)?.id })
+        return apps.filter { !used.contains($0.id) }
     }
 
     var body: some View {
@@ -277,8 +277,8 @@ struct AppPicker: View {
                 Text("Apps d’Apple").font(.headline).padding(.top, 8)
                 LazyVGrid(columns: grid, spacing: 10) {
                     ForEach(free(Catalog.apple)) { cell($0.item) }
-                    cell(IlotItem(title: "Raccourci", symbol: "square.stack.3d.up.fill", color: "indigo", kind: .shortcut),
-                         name: "Un raccourci")
+                    cell(IlotItem(title: L("Raccourci"), symbol: "square.stack.3d.up.fill", color: "indigo", kind: .shortcut),
+                         name: L("Un raccourci"))
                 }
                 let others = free(Catalog.others)
                 if !others.isEmpty {
@@ -321,7 +321,7 @@ struct SettingsSheet: View {
                     }
                     .foregroundStyle(.primary)
                     NavigationLink { ShortcutGuide() } label: {
-                        LabeledContent("Ouverture directe", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
+                        LabeledContent("Ouverture directe", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? L("Installé") : L("À installer"))
                     }
                     Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
@@ -372,10 +372,11 @@ struct ShortcutGuide: View {
             }
             Section("Dans Raccourcis") {
                 step(1, "Crée un raccourci et ajoute « Demander un choix dans l’îlot ».")
-                step(2, "Ajoute « Si » (If) : si le résultat est « Appareil photo », alors « Ouvrir l’app » (Open App) > Appareil photo.")
-                step(3, "Refais un « Si » pour chaque nom de la liste. Pour la lampe, utilise « Régler la lampe torche » (Set Flashlight) sur Basculer.")
-                step(4, "Termine par un « Si » : si le résultat contient « : », alors « Ouvrir les URL » (Open URLs) avec le résultat.")
-                step(5, "Choisis ce raccourci pour ton geste.")
+                step(2, "Ajoute « Si » : si le résultat est « \(Catalog.needShortcut[0]) », alors « Ouvrir l’app » et choisis cette app.")
+                step(3, "Refais un « Si » pour chaque nom de la liste.")
+                step(4, "Pour le flash : si le résultat contient « \(Catalog.torchName) », alors « Obtenir les nombres de l’entrée », puis « Régler la lampe torche » avec ce nombre comme intensité. Ajoute un « Si » avec « \(Catalog.torchName) 0 » pour l’éteindre.")
+                step(5, "Termine par un « Si » : si le résultat contient « : », alors « Ouvrir les URL » avec le résultat.")
+                step(6, "Choisis ce raccourci pour ton geste.")
             }
             Section {
                 ForEach(Catalog.needShortcut, id: \.self) { name in
@@ -402,7 +403,7 @@ struct ShortcutGuide: View {
         .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
     }
 
-    private func step(_ number: Int, _ text: String) -> some View {
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number).").fontWeight(.semibold).monospacedDigit()
             Text(text)

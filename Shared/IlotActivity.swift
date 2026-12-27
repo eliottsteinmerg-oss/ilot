@@ -13,6 +13,9 @@ struct IlotAttributes: ActivityAttributes {
         var charging = false
         /// true : on choisit la durée du minuteur.
         var picksMinutes = false
+        /// true : on règle le flash, de 0 à 100.
+        var picksLight = false
+        var light = 0
         /// Fonction refusée par iOS, et petit décalage pour la faire trembler.
         var failing: String?
         var nudge = 0
@@ -82,6 +85,7 @@ struct IslandGroupIntent: LiveActivityIntent {
         await updateIsland {
             $0.group = group
             $0.picksMinutes = false
+            $0.picksLight = false
             $0.failing = nil
         }
         return .result()
@@ -116,6 +120,27 @@ struct IslandMinutesIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         #if ILOT_APP
         await IslandActions.startTimer(minutes)
+        #endif
+        return .result()
+    }
+}
+
+/// L'intensité part vers le raccourci, le seul à pouvoir garder la lampe allumée.
+struct IslandLightIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Régler le flash"
+    static let isDiscoverable = false
+    @Parameter(title: "Intensité") var level: Int
+
+    init() {}
+    init(level: Int) { self.level = level }
+
+    func perform() async throws -> some IntentResult {
+        #if ILOT_APP
+        Haptics.islandFirm()
+        await updateIsland { $0.light = level }
+        try? await Task.sleep(for: .milliseconds(280))   // le temps de voir le curseur bouger
+        await ChoiceBox.shared.set("\(Catalog.torchName) \(level)")
+        await closeIsland()
         #endif
         return .result()
     }

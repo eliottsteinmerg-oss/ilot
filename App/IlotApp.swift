@@ -28,6 +28,7 @@ struct RootView: View {
     @State private var showsGuide = false
     @State private var asking: IlotItem?
     @State private var showsTorch = false
+    @State private var torchLevel: Float = 1
     @Environment(\.scenePhase) private var scenePhase
     private let store = MenuStore.shared
 
@@ -39,7 +40,7 @@ struct RootView: View {
                 IntroView(start: 0) { seenIntro = true }
             }
             if covered { OpeningView(item: opening).transition(.identity) }
-            if showsTorch { TorchView { showsTorch = false } }
+            if showsTorch { TorchView(level: torchLevel) { showsTorch = false }.id(torchLevel) }
         }
         .sheet(item: $asking) { PersonSheet(item: $0) }
         .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
@@ -66,6 +67,15 @@ struct RootView: View {
         .onOpenURL { url in
             if url.host() == "error" {
                 store.toast = Toast(text: Runner.shortcutError(url))
+                return
+            }
+            // ilot://torch/<intensité>
+            if url.host() == "torch" {
+                Task { await closeIsland() }
+                covered = false
+                let level = Float(url.lastPathComponent) ?? 100
+                showsTorch = level > 0
+                torchLevel = level / 100
                 return
             }
             // ilot://run/<fonction>

@@ -1,6 +1,7 @@
 name: Ilot
 options:
   bundleIdPrefix: com.eliott
+  developmentLanguage: en
   deploymentTarget:
     iOS: "26.0"
 settings:
@@ -28,6 +29,7 @@ targets:
         NSSupportsLiveActivities: true
         NSAlarmKitUsageDescription: Pour lancer un minuteur depuis l’îlot.
         UILaunchScreen: {}
+        CFBundleLocalizations: [en, fr]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
           - CFBundleURLName: com.eliott.ilot

@@ -59,7 +59,7 @@ struct HomeView: View {
             switch current {
             case .add(let group):
                 NavigationStack {
-                    AppPicker(title: "Ajouter dans \(store.groups[group].title)") { item in
+                    AppPicker(title: L("Ajouter dans \(store.groups[group].title)")) { item in
                         withAnimation(.snappy) { store.add(item, to: group) }
                         // Un raccourci a besoin de son nom.
                         sheet = item.kind == .shortcut ? .item(item.id) : nil
@@ -119,7 +119,7 @@ struct HomeView: View {
             do {
                 _ = try await ShowIslandIntent().perform()
             } catch {
-                store.toast = Toast(text: "L’îlot ne s’ouvre pas. Vérifie Réglages > Apps > Îlot > Activités en direct.")
+                store.toast = Toast(text: L("L’îlot ne s’ouvre pas. Vérifie Réglages > Apps > Îlot > Activités en direct."))
             }
         }
     }
@@ -169,7 +169,7 @@ struct GroupCard: View {
                 }
                 if group.items.count < IlotMenu.maxItems {
                     Button(action: add) {
-                        IlotTile(title: "Ajouter", symbol: "plus", tint: .accentColor, ink: .primary)
+                        IlotTile(title: L("Ajouter"), symbol: "plus", tint: .accentColor, ink: .primary)
                             .frame(height: 66)
                     }
                     .buttonStyle(TileStyle())
@@ -198,10 +198,11 @@ struct IslandGallery: View {
     private let attributes = IlotAttributes(menu: Catalog.defaults, returnsChoice: true, usesColor: true)
 
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 12) {
             island(.init(battery: 82))
             ForEach(0..<3) { island(.init(group: $0, battery: 82)) }
             island(.init(group: 0, battery: 82, picksMinutes: true))
+            island(.init(group: 0, battery: 82, picksLight: true, light: 75))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.teal)

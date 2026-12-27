@@ -10,21 +10,21 @@ enum SymbolLibrary {
     }
 
     static let themes: [Theme] = [
-        Theme(name: "Essentiels", words: "favori etoile coeur eclair maison cadenas alarme",
+        Theme(name: L("Essentiels"), words: "favori etoile coeur eclair maison cadenas alarme",
               symbols: names("star.fill heart.fill bolt.fill house.fill bell.fill flag.fill bookmark.fill tag.fill pin.fill lock.fill key.fill eye.fill hand.thumbsup.fill sparkles crown.fill gift.fill magnifyingglass gearshape.fill slider.horizontal.3 square.grid.2x2.fill square.stack.3d.up.fill plus xmark checkmark.circle.fill questionmark.circle.fill info.circle.fill trash.fill folder.fill paperclip link")),
-        Theme(name: "Communiquer", words: "message telephone appel mail contact ami personne famille",
+        Theme(name: L("Communiquer"), words: "message telephone appel mail contact ami personne famille",
               symbols: names("message.fill phone.fill video.fill envelope.fill person.fill person.2.fill person.3.fill person.crop.circle.fill bubble.left.and.bubble.right.fill phone.bubble.fill quote.bubble.fill at paperplane.fill megaphone.fill hand.wave.fill figure.2.and.child.holdinghands antenna.radiowaves.left.and.right")),
-        Theme(name: "Musique et vidéo", words: "son musique video film tele jeu manette casque micro radio podcast",
+        Theme(name: L("Musique et vidéo"), words: "son musique video film tele jeu manette casque micro radio podcast",
               symbols: names("music.note music.note.list headphones airpodspro hifispeaker.fill mic.fill waveform radio.fill guitars.fill pianokeys play.fill pause.fill play.rectangle.fill film.fill tv.fill popcorn.fill gamecontroller.fill dice.fill puzzlepiece.fill book.fill newspaper.fill")),
-        Theme(name: "Photo et création", words: "photo camera image dessin pinceau crayon couleur",
+        Theme(name: L("Photo et création"), words: "photo camera image dessin pinceau crayon couleur",
               symbols: names("camera.fill camera.circle.fill photo.fill photo.on.rectangle.angled paintbrush.fill paintpalette.fill pencil scribble.variable wand.and.stars scissors cube.fill hammer.fill wrench.and.screwdriver.fill")),
-        Theme(name: "Travail et école", words: "travail ecole cours note calcul calendrier ordinateur code liste",
+        Theme(name: L("Travail et école"), words: "travail ecole cours note calcul calendrier ordinateur code liste",
               symbols: names("briefcase.fill graduationcap.fill backpack.fill books.vertical.fill note.text doc.text.fill list.bullet checklist calendar clock.fill timer alarm.fill equal.square.fill percent function chart.bar.fill chart.pie.fill laptopcomputer desktopcomputer keyboard.fill printer.fill terminal.fill curlybraces globe")),
-        Theme(name: "Déplacements", words: "bus voiture train tram avion velo carte plan trajet essence",
+        Theme(name: L("Déplacements"), words: "bus voiture train tram avion velo carte plan trajet essence",
               symbols: names("map.fill location.fill mappin.and.ellipse signpost.right.fill bus.fill tram.fill train.side.front.car car.fill bicycle scooter airplane ferry.fill figure.walk fuelpump.fill parkingsign.circle.fill suitcase.fill globe.europe.africa.fill")),
-        Theme(name: "iPhone", words: "lampe batterie wifi bluetooth reglage lune soleil partage",
+        Theme(name: L("iPhone"), words: "lampe batterie wifi bluetooth reglage lune soleil partage",
               symbols: names("flashlight.off.fill flashlight.on.fill battery.100percent battery.25percent bolt.batteryblock.fill wifi personalhotspot airplane.circle.fill moon.fill sun.max.fill circle.lefthalf.filled speaker.wave.2.fill speaker.slash.fill iphone applewatch appletvremote.gen4.fill qrcode faceid power arrow.clockwise square.and.arrow.up.fill icloud.fill")),
-        Theme(name: "Quotidien", words: "argent courses cafe manger sport sante animal meteo maison achat",
+        Theme(name: L("Quotidien"), words: "argent courses cafe manger sport sante animal meteo maison achat",
               symbols: names("creditcard.fill dollarsign eurosign banknote.fill cart.fill bag.fill cup.and.saucer.fill fork.knife birthday.cake.fill wineglass.fill dumbbell.fill figure.run soccerball basketball.fill heart.text.square.fill pills.fill cross.case.fill bed.double.fill shower.fill lightbulb.fill sofa.fill washer.fill pawprint.fill dog.fill cat.fill leaf.fill tree.fill flame.fill drop.fill cloud.fill cloud.rain.fill snowflake umbrella.fill")),
     ].map { Theme(name: $0.name, words: $0.words, symbols: $0.symbols.filter(exists)) }
 
@@ -43,7 +43,7 @@ enum SymbolLibrary {
         }
         // Le nom exact d'un symbole d'Apple marche aussi, même hors de cette liste.
         if exists(query), !found.contains(where: { $0.symbols.contains(query) }) {
-            found.insert(Theme(name: "Nom exact", words: "", symbols: [query]), at: 0)
+            found.insert(Theme(name: L("Nom exact"), words: "", symbols: [query]), at: 0)
         }
         return found
     }
