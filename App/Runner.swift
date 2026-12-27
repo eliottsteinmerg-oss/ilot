@@ -7,6 +7,7 @@ enum Runner {
     enum Outcome {
         case left              // une autre app s'est ouverte
         case stayed(String)    // on reste dans Îlot, avec ce message
+        case torch             // la lampe reste allumée tant qu'Îlot est à l'écran
         case guide             // il faut le raccourci : on explique comment le créer
     }
 
@@ -23,8 +24,10 @@ enum Runner {
 
     static func run(_ item: IlotItem) async -> Outcome {
         switch item.kind {
-        case .app, .torch:
+        case .app:
             return .guide
+        case .torch:
+            return .torch
         case .timer:
             let state = try? await AlarmManager.shared.requestAuthorization()
             return .stayed(state == .authorized

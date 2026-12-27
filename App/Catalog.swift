@@ -64,10 +64,10 @@ enum Catalog {
 
     static var defaults: [IlotGroup] {
         [
-            IlotGroup(title: "Essentiel", symbol: "square.grid.2x2.fill",
+            IlotGroup(title: "Essentiel", symbol: "square.grid.2x2.fill", color: "blue",
                       items: items("Appareil photo", "Lampe torche", "Minuteur", "Notes", "Calculette")),
-            IlotGroup(title: "Contact", symbol: "person.fill", items: items("Téléphone", "Messages", "FaceTime")),
-            IlotGroup(title: "Médias", symbol: "music.note", items: items("Musique", "Photos", "Podcasts", "Plans")),
+            IlotGroup(title: "Contact", symbol: "person.fill", color: "green", items: items("Téléphone", "Messages", "FaceTime")),
+            IlotGroup(title: "Médias", symbol: "music.note", color: "pink", items: items("Musique", "Photos", "Podcasts", "Plans")),
         ]
     }
 }

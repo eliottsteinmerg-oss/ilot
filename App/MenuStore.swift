@@ -36,6 +36,9 @@ final class MenuStore {
                 }
                 return group
             }
+            for (index, color) in ["blue", "green", "pink"].enumerated() where groups.indices.contains(index) && groups[index].color == nil {
+                groups[index].color = color
+            }
             // Un groupe compte cinq cases : la sixième part dans un autre groupe.
             for index in groups.indices {
                 while groups[index].items.count > IlotMenu.maxItems {
@@ -92,6 +95,7 @@ final class MenuStore {
         change(nil) {
             $0[index].title = group.title
             $0[index].symbol = group.symbol
+            $0[index].color = group.color
         }
     }
 

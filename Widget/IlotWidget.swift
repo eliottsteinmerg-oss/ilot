@@ -33,20 +33,21 @@ struct IlotLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     IslandLeading(state: context.state)
-                        .frame(height: 40)
-                        .padding(.leading, 34)
+                        .frame(height: 41, alignment: .bottom)
+                        .padding(.leading, 30)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     IslandTrailing(attributes: context.attributes, state: context.state)
-                        .frame(height: 40)
+                        .frame(height: 28)
+                        .frame(height: 41, alignment: .bottom)
                         .padding(.trailing, 32)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     IslandRow(attributes: context.attributes, state: context.state)
-                        .padding(.horizontal, 22)
+                        .padding(.horizontal, 18)
                         // iOS coupe tout ce qui est à moins de 13 points du bord.
                         .padding(.top, -5)
-                        .padding(.bottom, 18)
+                        .padding(.bottom, 17)
                 }
             } compactLeading: {
                 Image(systemName: "square.grid.2x2.fill")

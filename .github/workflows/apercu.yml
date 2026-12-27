@@ -34,6 +34,6 @@ jobs:
           shot() { sleep "$2"; xcrun simctl io "$SIM" screenshot --type=png "$1.png" >/dev/null 2>&1; sips -Z 900 -s format jpeg -s formatOptions 60 "$1.png" --out "$1.jpg" >/dev/null
             echo "IMG-BEGIN $1"; base64 -b 2000 -i "$1.jpg"; echo "IMG-END $1"; xcrun simctl terminate "$SIM" $A >/dev/null 2>&1 || true; }
           xcrun simctl launch "$SIM" $A; shot intro 30
-          for s in views home look; do xcrun simctl launch "$SIM" $A -seenIntro YES -shot $s; shot $s 20; done
+          for s in views home look opening; do xcrun simctl launch "$SIM" $A -seenIntro YES -shot $s; shot $s 20; done
           xcrun simctl ui "$SIM" appearance dark
-          for s in removed; do xcrun simctl launch "$SIM" $A -seenIntro YES -shot $s; shot $s 9; done
+          for s in home opening; do xcrun simctl launch "$SIM" $A -seenIntro YES -shot $s; sleep 12; shot dark_$s 3; done

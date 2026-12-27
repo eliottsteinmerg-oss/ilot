@@ -22,6 +22,7 @@ struct IlotGroup: Codable, Hashable, Identifiable {
     var id = String(UUID().uuidString.prefix(6))
     var title: String
     var symbol: String
+    var color: String?
     var items: [IlotItem]
 }
 
@@ -31,6 +32,12 @@ enum IlotMenu {
     static let minutes = [1, 5, 10, 15, 30]
 
     static let colorNames = ["red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "gray", "white"]
+
+    /// nil pour blanc : le symbole prend alors la couleur du texte, clair ou sombre.
+    static func tint(_ name: String?) -> Color? {
+        guard let name, name != "white" else { return nil }
+        return color(name)
+    }
 
     static func color(_ name: String) -> Color {
         switch name {

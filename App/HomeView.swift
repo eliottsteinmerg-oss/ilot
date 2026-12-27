@@ -20,25 +20,27 @@ struct HomeView: View {
     @State private var showsGuide = false
     #if DEBUG_SHOTS
     @State private var showsViews = false
+    @State private var showsOpening = false
     #endif
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 14) {
                     Text("Touche une case pour la changer.")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 4)
-                        .padding(.bottom, 4)
+                        .padding(.top, -6)
                     ForEach(Array(store.groups.enumerated()), id: \.element.id) { index, group in
                         GroupCard(group: group, usesColor: usesColor,
                                   open: { sheet = .item($0) }, add: { sheet = .add(index) },
                                   rename: { sheet = .group(group.id) })
                     }
                     Button { tryIsland() } label: {
-                        Text("Essayer mon îlot").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                        Text("Essayer mon îlot").font(.headline).frame(maxWidth: .infinity, minHeight: 30)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .buttonBorderShape(.capsule)
                     .padding(.top, 4)
                 }
@@ -89,6 +91,7 @@ struct HomeView: View {
         .onChange(of: store.groups) { Haptics.tap() }
         #if DEBUG_SHOTS
         .fullScreenCover(isPresented: $showsViews) { IslandGallery() }
+        .overlay { if showsOpening { OpeningView(item: store.groups[2].items[0]) } }
         .task {
             switch UserDefaults.standard.string(forKey: "shot") {
             case "add": sheet = .add(1)
@@ -100,6 +103,7 @@ struct HomeView: View {
             case "guide": showsGuide = true
             case "views": showsViews = true
             case "look": sheet = .group(store.groups[0].id)
+            case "opening": showsOpening = true
             case "removed": store.remove(store.groups[0].items[4].id)
             default: break
             }
@@ -118,7 +122,7 @@ struct HomeView: View {
     }
 }
 
-/// Un groupe, noir comme dans l'îlot.
+/// Un groupe, dans une carte comme celles des Réglages d'iOS.
 struct GroupCard: View {
     let group: IlotGroup
     let usesColor: Bool
@@ -133,10 +137,11 @@ struct GroupCard: View {
             Button(action: rename) {
                 HStack(spacing: 7) {
                     IlotGlyph(symbol: group.symbol, size: 14)
+                        .foregroundStyle(usesColor ? IlotMenu.tint(group.color) ?? .primary : .primary)
                     Text(group.title).font(.system(size: 16, weight: .semibold))
-                    Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
+                    Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 12)
                 .frame(height: 34)
                 .contentShape(Rectangle())
@@ -147,8 +152,8 @@ struct GroupCard: View {
                 ForEach(group.items) { item in
                     Button { open(item.id) } label: {
                         IlotTile(title: item.title, symbol: item.symbol,
-                                 tint: usesColor ? IlotMenu.color(item.color) : .white)
-                            .frame(height: 60)
+                                 tint: usesColor ? IlotMenu.tint(item.color) : nil, ink: .primary)
+                            .frame(height: 66)
                     }
                     .buttonStyle(TileStyle())
                     .draggable(item.id)
@@ -161,8 +166,8 @@ struct GroupCard: View {
                 }
                 if group.items.count < IlotMenu.maxItems {
                     Button(action: add) {
-                        IlotTile(title: "Ajouter", symbol: "plus.circle.fill", tint: .blue)
-                            .frame(height: 60)
+                        IlotTile(title: "Ajouter", symbol: "plus", tint: .accentColor, ink: .primary)
+                            .frame(height: 66)
                     }
                     .buttonStyle(TileStyle())
                     .accessibilityLabel("Ajouter dans \(group.title)")
@@ -171,16 +176,14 @@ struct GroupCard: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 13)
-        .background(.black, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-        // En mode sombre, le noir se perdrait dans le fond.
-        .overlay { RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.12)) }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 
 struct TileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(.white.opacity(configuration.isPressed ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.primary.opacity(configuration.isPressed ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
@@ -204,15 +207,15 @@ struct IslandGallery: View {
     private func island(_ state: IlotAttributes.ContentState) -> some View {
         VStack(spacing: 4) {
             HStack {
-                IslandLeading(state: state).padding(.leading, 34)
+                IslandLeading(state: state).padding(.leading, 30)
                 Spacer()
-                IslandTrailing(attributes: attributes, state: state).padding(.trailing, 32)
+                IslandTrailing(attributes: attributes, state: state).frame(height: 28).padding(.trailing, 32)
             }
-            .frame(height: 40)
-            IslandRow(attributes: attributes, state: state).padding(.horizontal, 22)
+            .frame(height: 41, alignment: .bottom)
+            IslandRow(attributes: attributes, state: state).padding(.horizontal, 18)
             Spacer(minLength: 0)
         }
-        .frame(width: 371, height: 112)
+        .frame(width: 371, height: 119)
         .clipShape(RoundedRectangle(cornerRadius: 31, style: .continuous).inset(by: 13))
         .background(.black, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
         .overlay(alignment: .top) { Capsule().strokeBorder(.white.opacity(0.2)).frame(width: 126, height: 37) }

@@ -101,7 +101,8 @@ struct GroupSheet: View {
 
     var body: some View {
         NavigationStack {
-            IconEditor(title: $group.title, symbol: $group.symbol, color: nil)
+            IconEditor(title: $group.title, symbol: $group.symbol,
+                       color: Binding { group.color ?? "white" } set: { group.color = $0 })
                 .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
         }
         .onDisappear {
@@ -115,7 +116,7 @@ struct GroupSheet: View {
 struct IconEditor: View {
     @Binding var title: String
     @Binding var symbol: String
-    let color: Binding<String>?
+    @Binding var color: String
 
     @AppStorage("usesColor") private var usesColor = true
     @State private var emojiMode = false
@@ -129,7 +130,7 @@ struct IconEditor: View {
                 HStack {
                     Spacer()
                     IlotTile(title: title.isEmpty ? " " : title, symbol: symbol, tint: tint)
-                        .frame(width: 92, height: 76)
+                        .frame(width: 92, height: 84)
                         .background(.black, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     Spacer()
                 }
@@ -139,17 +140,17 @@ struct IconEditor: View {
                         if new.count > 14 { title = String(new.prefix(14)) }
                     }
             }
-            if let color, !emojiMode {
+            if !emojiMode {
                 Section {
                     LazyVGrid(columns: grid, spacing: 10) {
                         ForEach(IlotMenu.colorNames, id: \.self) { name in
-                            Button { color.wrappedValue = name; Haptics.select() } label: {
+                            Button { color = name; Haptics.select() } label: {
                                 Circle()
                                     .fill(IlotMenu.color(name))
                                     .strokeBorder(.secondary.opacity(0.3))
                                     .frame(width: 34, height: 34)
                                     .overlay {
-                                        if name == color.wrappedValue {
+                                        if name == color {
                                             Image(systemName: "checkmark").font(.footnote.bold())
                                                 .foregroundStyle(name == "white" || name == "yellow" ? .black : .white)
                                         }
@@ -226,10 +227,7 @@ struct IconEditor: View {
         }
     }
 
-    private var tint: Color {
-        guard let color, usesColor else { return .white }
-        return IlotMenu.color(color.wrappedValue)
-    }
+    private var tint: Color? { usesColor ? IlotMenu.tint(color) : nil }
 }
 
 private extension Character {
@@ -300,7 +298,7 @@ struct SettingsSheet: View {
                     }
                     .foregroundStyle(.primary)
                     NavigationLink { ShortcutGuide() } label: {
-                        LabeledContent("Sans écran noir", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
+                        LabeledContent("Ouverture directe", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
                     }
                     Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
@@ -332,7 +330,7 @@ struct ShortcutGuide: View {
     var body: some View {
         List {
             Section {
-                Text("Avec ce raccourci, les apps s’ouvrent directement, sans écran noir. C’est aussi le seul moyen d’ouvrir les apps ci-dessous.")
+                Text("Avec ce raccourci, les apps s’ouvrent directement, sans passer par Îlot, et la lampe s’allume sur place. C’est aussi le seul moyen d’ouvrir les apps ci-dessous.")
             }
             if installed {
                 Section {
@@ -376,7 +374,7 @@ struct ShortcutGuide: View {
             }
             Button("Ouvrir Raccourcis") { if let url = URL(string: "shortcuts://") { openURL(url) } }
         }
-        .navigationTitle("Sans écran noir")
+        .navigationTitle("Ouverture directe")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
     }

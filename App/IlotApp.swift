@@ -21,11 +21,12 @@ extension UIWindow {
 
 struct RootView: View {
     @AppStorage("seenIntro") private var seenIntro = false
-    /// Écran noir pendant qu'on passe d'une app à l'autre.
+    /// Écran de passage pendant qu'on passe d'une app à l'autre.
     @State private var covered = true
     @State private var running = false
     @State private var opening: IlotItem?
     @State private var showsGuide = false
+    @State private var showsTorch = false
     @Environment(\.scenePhase) private var scenePhase
     private let store = MenuStore.shared
 
@@ -36,20 +37,8 @@ struct RootView: View {
             } else {
                 IntroView(start: 0) { seenIntro = true }
             }
-            if covered {
-                // Le temps du passage, on montre ce qui s'ouvre plutôt qu'un écran vide.
-                ZStack {
-                    Color.black
-                    if let opening {
-                        VStack(spacing: 14) {
-                            IlotGlyph(symbol: opening.symbol, size: 64).frame(height: 78)
-                            Text(opening.title).font(.title3.weight(.semibold))
-                        }
-                        .foregroundStyle(.white)
-                    }
-                }
-                .ignoresSafeArea()
-            }
+            if covered { OpeningView(item: opening).transition(.identity) }
+            if showsTorch { TorchView { showsTorch = false } }
         }
         .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
         .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in
@@ -61,8 +50,9 @@ struct RootView: View {
         .task(id: scenePhase) {
             switch scenePhase {
             case .background:
-                // iOS garde une image de l'app : autant qu'elle soit noire.
+                // iOS garde une image de l'app : autant qu'elle soit vide.
                 covered = true
+                showsTorch = false
                 opening = nil
             case .active:
                 try? await Task.sleep(for: .milliseconds(350))
@@ -78,17 +68,21 @@ struct RootView: View {
             }
             // ilot://run/<fonction>
             guard url.host() == "run" else { return }
+            showsTorch = false
             running = true
             opening = store.item(url.lastPathComponent)
             covered = true
             Task {
                 let outcome = await Runner.run(url.lastPathComponent)
                 running = false
-                // Si une app s'est ouverte, la nôtre reste noire jusqu'au retour.
+                // Si une app s'est ouverte, l'écran de passage reste jusqu'au retour.
                 switch outcome {
                 case .left: break
                 case .stayed(let text):
                     store.toast = Toast(text: text)
+                    covered = false
+                case .torch:
+                    showsTorch = true
                     covered = false
                 case .guide:
                     covered = false
@@ -96,5 +90,36 @@ struct RootView: View {
                 }
             }
         }
+    }
+}
+
+/// Le temps du passage, l'app qui s'ouvre, comme un écran de lancement. Suit le mode clair ou sombre.
+struct OpeningView: View {
+    let item: IlotItem?
+    @State private var grown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Color(.systemBackground)
+            if let item {
+                VStack(spacing: 18) {
+                    let color = IlotMenu.color(item.color)
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(item.symbol.hasPrefix("emoji:") ? Color(.secondarySystemBackground).gradient
+                              : item.color == "white" ? Color.black.gradient : color.gradient)
+                        .frame(width: 112, height: 112)
+                        .overlay {
+                            IlotGlyph(symbol: item.symbol, size: 52)
+                                .foregroundStyle(item.color == "yellow" ? .black.opacity(0.75) : .white)
+                        }
+                        .shadow(color: color.opacity(0.35), radius: 28, y: 12)
+                    Text(item.title).font(.title2.weight(.semibold)).foregroundStyle(.primary)
+                }
+                .scaleEffect(grown || reduceMotion ? 1 : 0.86)
+                .onAppear { withAnimation(.spring(duration: 0.45, bounce: 0.25)) { grown = true } }
+            }
+        }
+        .ignoresSafeArea()
     }
 }
