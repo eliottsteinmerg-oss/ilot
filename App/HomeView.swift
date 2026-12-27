@@ -83,14 +83,14 @@ struct HomeView: View {
         .task {
             switch UserDefaults.standard.string(forKey: "shot") {
             case "add": sheet = .add(1)
-            case "item": sheet = .item(store.groups[0].items[5].id)
+            case "item": sheet = .item(store.groups[0].items[4].id)
             case "island":
                 try? await Task.sleep(for: .seconds(2))
                 tryIsland()
             case "settings": sheet = .settings
             case "guide": showsGuide = true
             case "views": showsViews = true
-            case "removed": store.remove(store.groups[0].items[5].id)
+            case "removed": store.remove(store.groups[0].items[4].id)
             default: break
             }
         }
