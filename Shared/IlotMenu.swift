@@ -53,11 +53,11 @@ struct IlotTile: View {
     var titleTint: Color = .white.opacity(0.8)
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             Image(systemName: symbol)
-                .font(.system(size: 23, weight: .medium))
+                .font(.system(size: 22, weight: .medium))
                 .foregroundStyle(tint)
-                .frame(height: 29)
+                .frame(height: 27)
             Text(title)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(titleTint)

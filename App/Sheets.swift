@@ -180,7 +180,9 @@ struct SettingsSheet: View {
                         LabeledContent("Ouvrir l’îlot", value: Gesture.current.name)
                     }
                     .foregroundStyle(.primary)
-                    NavigationLink("Raccourci sans écran noir") { ShortcutGuide() }
+                    NavigationLink { ShortcutGuide() } label: {
+                        LabeledContent("Sans écran noir", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
+                    }
                     Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
                 }
@@ -205,11 +207,28 @@ struct ShortcutGuide: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var copied: String?
+    /// Vrai dès que le raccourci a interrogé l'îlot une première fois.
+    @AppStorage("usesShortcut") private var installed = false
 
     var body: some View {
         List {
             Section {
                 Text("Avec ce raccourci, les apps s’ouvrent directement, sans écran noir. C’est aussi le seul moyen d’ouvrir les apps ci-dessous.")
+            }
+            if installed {
+                Section {
+                    Label("Ton raccourci marche", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text(Gesture.current == .backTap
+                         ? "Si l’îlot affiche encore « Raccourci » sous une app, ton geste lance l’ancien raccourci. Choisis le nouveau dans Réglages > Accessibilité > Toucher > Toucher le dos de l’appareil."
+                         : "Si l’îlot affiche encore « Raccourci » sous une app, ton geste lance l’ancien raccourci. Choisis le nouveau dans Réglages > Bouton Action.")
+                }
+            }
+            if let link = Catalog.shortcutLink {
+                Section {
+                    Button(installed ? "Installer à nouveau" : "Installer le raccourci") { openURL(link) }
+                } footer: {
+                    Text("Raccourcis s’ouvre. Touche Ajouter, puis choisis ce raccourci pour ton geste.")
+                }
             }
             Section("Dans Raccourcis") {
                 step(1, "Crée un raccourci et ajoute « Demander un choix dans l’îlot ».")

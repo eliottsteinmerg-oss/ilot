@@ -20,6 +20,9 @@ extension IlotItem {
 }
 
 enum Catalog {
+    /// Lien iCloud du raccourci prêt à installer. nil tant qu'il n'existe pas.
+    static let shortcutLink: URL? = nil
+
     /// Les noms à écrire dans les « Si » du raccourci.
     static var needShortcut: [String] { apple.filter { $0.kind == .app || $0.kind == .torch }.map(\.name) }
 

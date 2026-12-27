@@ -35,7 +35,7 @@ struct IlotLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     IslandTitle(attributes: context.attributes, state: context.state)
                         .frame(height: 40)
-                        .padding(.leading, 28)
+                        .padding(.leading, 34)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     GroupButtons(attributes: context.attributes, state: context.state)
@@ -45,7 +45,9 @@ struct IlotLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     IslandContent(attributes: context.attributes, state: context.state)
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                        // iOS coupe tout ce qui est à moins de 13 points du bord.
+                        .padding(.top, -5)
+                        .padding(.bottom, 16)
                 }
             } compactLeading: {
                 Image(systemName: "square.grid.2x2.fill")
@@ -54,7 +56,6 @@ struct IlotLiveActivity: Widget {
             } minimal: {
                 Image(systemName: "square.grid.2x2.fill")
             }
-            // iOS coupe le contenu selon ces marges : à zéro, il suit le vrai bord de l'îlot.
             .contentMargins(.all, 0, for: .expanded)
         }
     }
@@ -176,7 +177,7 @@ struct Grid3<Cell: View>: View {
                         }
                     }
                 }
-                .frame(height: 53)
+                .frame(height: 49)
             }
         }
     }
