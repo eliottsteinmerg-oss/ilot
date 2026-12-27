@@ -57,12 +57,18 @@ struct HomeView: View {
                     }
                 }
                 .presentationDetents([.medium, .large])
+                    // Le noir des groupes brouille le verre : fond plein.
+                    .presentationBackground(Color(.systemGroupedBackground))
             case .item(let id):
                 ItemSheet(id: id) { sheet = nil }
                     .presentationDetents([.medium, .large])
+                    // Le noir des groupes brouille le verre : fond plein.
+                    .presentationBackground(Color(.systemGroupedBackground))
             case .settings:
                 SettingsSheet { sheet = .intro }
                     .presentationDetents([.medium, .large])
+                    // Le noir des groupes brouille le verre : fond plein.
+                    .presentationBackground(Color(.systemGroupedBackground))
             case .intro:
                 IntroView(start: 1) { sheet = nil }
             }
@@ -73,7 +79,10 @@ struct HomeView: View {
             switch UserDefaults.standard.string(forKey: "shot") {
             case "add": sheet = .add(1)
             case "item": sheet = .item(store.groups[0].items[5].id)
-            case "island": tryIsland()
+            case "island":
+                try? await Task.sleep(for: .seconds(2))
+                tryIsland()
+            case "settings": sheet = .settings
             case "removed": store.remove(store.groups[0].items[5].id)
             default: break
             }
@@ -171,7 +180,7 @@ struct ToastView: View {
                 .padding(.vertical, toast.canUndo ? 4 : 14)
                 .glassEffect(.regular, in: .rect(cornerRadius: 28))
                 .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .offset(y: 16)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

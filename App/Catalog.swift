@@ -20,7 +20,7 @@ enum Catalog {
         KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch),
         KnownApp(name: "Minuteur", symbol: "timer", color: "orange", kind: .timer),
         KnownApp(name: "Notes", symbol: "note.text", color: "yellow", urls: ["mobilenotes://"]),
-        KnownApp(name: "Calculette", symbol: "plus.forwardslash.minus", color: "orange", urls: ["calc://", "calculator://"]),
+        KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", urls: ["calc://", "calculator://"]),
         KnownApp(name: "Plans", symbol: "map.fill", color: "green", urls: ["maps://"]),
         KnownApp(name: "Téléphone", symbol: "phone.fill", color: "green", urls: ["mobilephone://", "mobilephone-recents://"]),
         KnownApp(name: "Messages", symbol: "message.fill", color: "green", urls: ["messages://", "sms:"]),
@@ -52,7 +52,7 @@ enum Catalog {
         "play.rectangle.fill", "tv.fill", "gamecontroller.fill", "book.fill", "note.text", "checklist",
         "calendar", "timer", "map.fill", "car.fill", "bus.fill", "tram.fill",
         "moon.fill", "sun.max.fill", "battery.25percent", "personalhotspot", "wifi", "lock.fill",
-        "creditcard.fill", "dollarsign", "cart.fill", "plus.forwardslash.minus", "flashlight.off.fill", "square.stack.3d.up.fill",
+        "creditcard.fill", "dollarsign", "cart.fill", "equal.square.fill", "flashlight.off.fill", "square.stack.3d.up.fill",
     ]
 
     private static func items(_ names: String...) -> [IlotItem] {
