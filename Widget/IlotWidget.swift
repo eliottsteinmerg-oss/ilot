@@ -88,7 +88,7 @@ struct GlyphRow: View {
         }
         .id(category ?? -1)
         // L'ancienne page part aussitôt, sinon elle passe sur le titre.
-        .transition(.asymmetric(insertion: .blurReplace, removal: .identity))
+        .transition(AnyTransition.asymmetric(insertion: AnyTransition(.blurReplace), removal: .identity))
     }
 }
 
