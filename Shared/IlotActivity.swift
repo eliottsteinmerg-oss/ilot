@@ -11,8 +11,10 @@ struct IlotAttributes: ActivityAttributes {
     var menu: [IlotCategory]
     /// true : le choix est renvoyé au raccourci au lieu d'être ouvert par l'app.
     var returnsChoice: Bool
+    var showsNames: Bool
+    var usesColor: Bool
 
-    init(menu: [IlotCategory], returnsChoice: Bool) {
+    init(menu: [IlotCategory], returnsChoice: Bool, showsNames: Bool, usesColor: Bool) {
         self.menu = menu.map { category in
             var light = category
             light.items = category.items.prefix(IlotMenu.maxItems).map { item in
@@ -23,6 +25,8 @@ struct IlotAttributes: ActivityAttributes {
             return light
         }
         self.returnsChoice = returnsChoice
+        self.showsNames = showsNames
+        self.usesColor = usesColor
     }
 
     func category(_ index: Int?) -> IlotCategory? {

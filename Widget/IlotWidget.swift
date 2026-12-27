@@ -8,12 +8,13 @@ struct IlotWidgetBundle: WidgetBundle {
     var body: some Widget { IlotLiveActivity() }
 }
 
+/// Style : du noir, des symboles blancs, aucun cadre. Rien ne souligne la caméra.
 struct IlotLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IlotAttributes.self) { context in
             // Écran verrouillé
-            IslandGrid(attributes: context.attributes, category: context.state.category)
-                .padding(14)
+            GlyphRow(attributes: context.attributes, category: context.state.category)
+                .padding(18)
                 .activityBackgroundTint(.black)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
@@ -22,68 +23,103 @@ struct IlotLiveActivity: Widget {
                     if context.state.category != nil {
                         Button(intent: IslandNavigateIntent(category: -1)) {
                             Image(systemName: "chevron.left")
-                                .font(.system(size: 16, weight: .bold))
-                                .frame(width: 40, height: 28)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.5))
+                                .frame(width: 44, height: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Retour")
                     }
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    if let category = context.attributes.category(context.state.category) {
-                        Text(category.title)
-                            .font(.system(size: 13, weight: .semibold))
+                DynamicIslandExpandedRegion(.center) {
+                    // Cette zone est sous la caméra, comme le titre d'un morceau dans Musique.
+                    if let open = context.attributes.category(context.state.category) {
+                        Text(open.title.trimmingCharacters(in: CharacterSet(charactersIn: "….")))
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
                             .lineLimit(1)
-                            .frame(height: 28)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IslandGrid(attributes: context.attributes, category: context.state.category)
+                    GlyphRow(attributes: context.attributes, category: context.state.category)
                 }
             } compactLeading: {
                 Image(systemName: "square.grid.2x2.fill")
             } compactTrailing: {
-                Text("Menu").font(.caption2)
+                EmptyView()
             } minimal: {
                 Image(systemName: "square.grid.2x2.fill")
             }
+            .contentMargins([.leading, .trailing], 22, for: .expanded)
         }
     }
 }
 
-struct IslandGrid: View {
+/// Une seule rangée de symboles, comme les commandes de lecture de Musique.
+struct GlyphRow: View {
     let attributes: IlotAttributes
     let category: Int?
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
-
     var body: some View {
-        if let open = attributes.category(category) {
-            // Deux rangées doivent tenir dans les 160 points de l'îlot.
-            let size: CGFloat = open.items.count > 3 ? 30 : 40
-            LazyVGrid(columns: columns, spacing: 3) {
+        HStack(spacing: 0) {
+            if let open = attributes.category(category) {
                 ForEach(open.items) { item in
-                    let tile = IlotTile(title: item.title, symbol: item.symbol, color: item.color, size: size)
+                    let glyph = Glyph(title: item.title, symbol: item.symbol, color: item.color,
+                                      count: open.items.count, attributes: attributes)
                     if attributes.returnsChoice {
-                        Button(intent: IslandChooseIntent(name: item.title)) { tile }
+                        Button(intent: IslandChooseIntent(name: item.title)) { glyph }
                             .buttonStyle(.plain)
                     } else {
                         // Le lien passe par notre app, qui ouvre aussitôt la bonne.
-                        Link(destination: URL(string: "ilot://run/\(item.id)")!) { tile }
+                        Link(destination: URL(string: "ilot://run/\(item.id)")!) { glyph }
                     }
                 }
-            }
-            .foregroundStyle(.white)
-        } else {
-            LazyVGrid(columns: columns, spacing: 3) {
+            } else {
                 ForEach(Array(attributes.menu.enumerated()), id: \.element.id) { index, item in
                     Button(intent: IslandNavigateIntent(category: index)) {
-                        IlotTile(title: item.title, symbol: item.symbol, color: item.color)
+                        Glyph(title: item.title, symbol: item.symbol, color: item.color,
+                              count: attributes.menu.count, attributes: attributes)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .foregroundStyle(.white)
         }
+        .id(category ?? -1)
+        .transition(.blurReplace)
+    }
+}
+
+struct Glyph: View {
+    let title: String
+    let symbol: String
+    let color: String
+    let count: Int
+    let attributes: IlotAttributes
+
+    /// Moins il y a de fonctions, plus les symboles sont grands.
+    private var size: CGFloat { count <= 3 ? 32 : (count == 4 ? 29 : 25) }
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol)
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.medium)
+                .foregroundStyle(attributes.usesColor ? IlotMenu.color(color) : .white)
+                .frame(width: size * 1.15, height: size)
+            if attributes.showsNames {
+                Text(title)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 2)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }

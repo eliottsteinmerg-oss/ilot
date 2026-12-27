@@ -5,6 +5,8 @@ struct HomeView: View {
     @Binding var message: String?
     @Bindable private var store = MenuStore.shared
     @State private var askReset = false
+    @AppStorage("showsNames") private var showsNames = false
+    @AppStorage("usesColor") private var usesColor = false
 
     var body: some View {
         NavigationStack {
@@ -27,6 +29,10 @@ struct HomeView: View {
                                      detail: "\(category.items.count) sur \(IlotMenu.maxItems)")
                         }
                     }
+                }
+                Section("Style de l’îlot") {
+                    Toggle("Afficher les noms", isOn: $showsNames)
+                    Toggle("Icônes en couleur", isOn: $usesColor)
                 }
                 Section("Double tap au dos") {
                     Text("1. Dans Raccourcis, crée un raccourci avec l’action « Ouvrir l’îlot ».")

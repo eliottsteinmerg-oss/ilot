@@ -1,12 +1,18 @@
 import ActivityKit
 import AppIntents
+import Foundation
 
 @discardableResult
 private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttributes> {
     await closeIsland()
     let menu = await MenuStore.shared.categories
     return try Activity.request(
-        attributes: IlotAttributes(menu: menu, returnsChoice: returnsChoice),
+        attributes: IlotAttributes(
+            menu: menu,
+            returnsChoice: returnsChoice,
+            showsNames: UserDefaults.standard.bool(forKey: "showsNames"),
+            usesColor: UserDefaults.standard.bool(forKey: "usesColor")
+        ),
         content: ActivityContent(state: IlotAttributes.ContentState(category: nil), staleDate: nil),
         pushType: nil,
         style: .transient   // ouvert en grand, fermé dès qu'on touche ailleurs
