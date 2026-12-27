@@ -2,27 +2,34 @@ import ActivityKit
 import AppIntents
 import Foundation
 
+extension Notification.Name {
+    static let islandOpened = Notification.Name("islandOpened")
+}
+
 @discardableResult
 private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttributes> {
     await closeIsland()
-    let menu = await MenuStore.shared.categories
-    return try Activity.request(
+    let menu = await MenuStore.shared.groups
+    let last = UserDefaults.standard.integer(forKey: "lastGroup")
+    let state = IlotAttributes.ContentState(group: menu.indices.contains(last) ? last : 0, torchOn: Torch.isOn)
+    let activity = try Activity.request(
         attributes: IlotAttributes(
             menu: menu,
             returnsChoice: returnsChoice,
-            showsNames: UserDefaults.standard.bool(forKey: "showsNames"),
             usesColor: UserDefaults.standard.bool(forKey: "usesColor")
         ),
-        content: ActivityContent(state: IlotAttributes.ContentState(category: nil), staleDate: nil),
+        content: ActivityContent(state: state, staleDate: nil),
         pushType: nil,
         style: .transient   // ouvert en grand, fermé dès qu'on touche ailleurs
     )
+    NotificationCenter.default.post(name: .islandOpened, object: nil)
+    return activity
 }
 
 /// L'action principale. Le nom du type ne change pas : les raccourcis déjà créés continuent de marcher.
 struct ShowIslandIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Ouvrir l’îlot"
-    static let description = IntentDescription("Ouvre ton menu dans la Dynamic Island et lance la fonction choisie.")
+    static let description = IntentDescription("Ouvre ton menu dans la Dynamic Island.")
 
     func perform() async throws -> some IntentResult {
         try await openIsland(returnsChoice: false)
@@ -30,7 +37,7 @@ struct ShowIslandIntent: LiveActivityIntent {
     }
 }
 
-/// Essai : le raccourci attend le choix et fait l'action lui-même, sans passer par l'app.
+/// Le raccourci attend le choix et fait l'action lui-même, sans passer par l'app.
 struct AskIslandIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Demander un choix dans l’îlot"
     static let description = IntentDescription("Ouvre le menu et renvoie le nom de la fonction choisie, ou un texte vide.")

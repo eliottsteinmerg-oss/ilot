@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Ce que fait une fonction du menu.
-enum IlotKind: String, Codable, Hashable, CaseIterable {
+enum IlotKind: String, Codable, Hashable {
     case url        // ouvre une app par son adresse
     case shortcut   // lance un raccourci par son nom exact
+    case torch      // allume la lampe sans quitter l'îlot
+    case timer      // choisit une durée sans quitter l'îlot
 }
 
 struct IlotItem: Codable, Hashable, Identifiable {
@@ -15,38 +17,16 @@ struct IlotItem: Codable, Hashable, Identifiable {
     var target: String = ""
 }
 
-struct IlotCategory: Codable, Hashable, Identifiable {
+struct IlotGroup: Codable, Hashable, Identifiable {
     var id = String(UUID().uuidString.prefix(6))
     var title: String
     var symbol: String
-    var color: String
     var items: [IlotItem]
 }
 
 enum IlotMenu {
     static let maxItems = 6
-
-    static let defaults: [IlotCategory] = [
-        IlotCategory(title: "Open app…", symbol: "square.grid.2x2.fill", color: "blue", items: [
-            IlotItem(title: "Messages", symbol: "message.fill", color: "green", target: "sms:"),
-            IlotItem(title: "Music", symbol: "music.note", color: "pink", target: "music://"),
-            IlotItem(title: "Maps", symbol: "map.fill", color: "teal", target: "maps://"),
-            IlotItem(title: "Revolut", symbol: "creditcard.fill", color: "orange", target: "revolut://"),
-        ]),
-        IlotCategory(title: "Utility…", symbol: "slider.horizontal.3", color: "orange", items: [
-            IlotItem(title: "Do Not Disturb", symbol: "moon.fill", color: "purple", kind: .shortcut, target: "Do Not Disturb"),
-            IlotItem(title: "Low Power", symbol: "battery.25percent", color: "yellow", kind: .shortcut, target: "Low Power Mode"),
-            IlotItem(title: "Hotspot", symbol: "personalhotspot", color: "green", kind: .shortcut, target: "Personal Hotspot"),
-            IlotItem(title: "Reboot", symbol: "arrow.clockwise", color: "red", kind: .shortcut, target: "Reboot"),
-        ]),
-        IlotCategory(title: "Other…", symbol: "plus", color: "gray", items: [
-            IlotItem(title: "YouTube", symbol: "play.rectangle.fill", color: "red", target: "youtube://"),
-            IlotItem(title: "Recognize", symbol: "waveform", color: "indigo", kind: .shortcut, target: "Recognize Music"),
-            IlotItem(title: "Log Expense", symbol: "dollarsign", color: "green", kind: .shortcut, target: "Log Expense"),
-        ]),
-    ]
-
-    static let colorNames = ["blue", "teal", "green", "yellow", "orange", "red", "pink", "purple", "indigo", "brown", "gray"]
+    static let minutes = [1, 3, 5, 10, 15, 30]
 
     static func color(_ name: String) -> Color {
         switch name {
@@ -59,8 +39,31 @@ enum IlotMenu {
         case "pink": .pink
         case "purple": .purple
         case "indigo": .indigo
-        case "brown": .brown
         default: .gray
         }
+    }
+}
+
+/// Le symbole et son nom, identiques dans l'îlot et dans l'app.
+struct IlotTile: View {
+    let title: String
+    let symbol: String
+    var tint: Color = .white
+    var titleTint: Color = .white.opacity(0.8)
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 23, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(height: 29)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(titleTint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
     }
 }

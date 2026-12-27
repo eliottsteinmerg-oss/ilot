@@ -1,0 +1,37 @@
+name: Aperçu simulé
+on:
+  push:
+    paths: ["App/**", "Shared/**", "Widget/**", ".github/workflows/apercu.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apercu-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  captures:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler pour le simulateur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo yonaskolb/XcodeGen --pattern xcodegen.zip && unzip -q xcodegen.zip -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          xcrun simctl list runtimes; xcrun simctl list devices available | grep -i "iphone" | head -20
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+          set -o pipefail
+          xcodebuild -project Ilot.xcodeproj -scheme Ilot -configuration Debug -destination "id=$ID" \
+            -derivedDataPath sim CODE_SIGNING_ALLOWED=NO ILOT_EXTRA=DEBUG_SHOTS build 2>&1 | grep -E "error:|BUILD" 
+      - name: Captures
+        run: |
+          xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
+          xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Ilot.app
+          A=com.eliott.ilot
+          shot() { sleep "$2"; xcrun simctl io "$SIM" screenshot --type=png "$1.png" >/dev/null 2>&1; sips -Z 900 -s format jpeg -s formatOptions 60 "$1.png" --out "$1.jpg" >/dev/null
+            echo "IMG-BEGIN $1"; base64 -b 2000 -i "$1.jpg"; echo "IMG-END $1"; xcrun simctl terminate "$SIM" $A >/dev/null 2>&1 || true; }
+          xcrun simctl launch "$SIM" $A; shot intro 25
+          for s in home add item removed island; do xcrun simctl launch "$SIM" $A -seenIntro YES -shot $s; shot $s 7; done

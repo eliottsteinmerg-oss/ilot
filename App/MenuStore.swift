@@ -1,61 +1,93 @@
 import Foundation
 import Observation
 
-/// Le menu de l'utilisateur, enregistré sur l'iPhone.
+struct Toast: Equatable {
+    var text: String
+    var canUndo = false
+}
+
+/// Le menu de l'utilisateur, enregistré sur l'iPhone, avec de quoi revenir en arrière.
 @MainActor
 @Observable
 final class MenuStore {
     static let shared = MenuStore()
-    private nonisolated static let key = "menu.v1"
+    private static let key = "menu.v2"
 
-    var categories: [IlotCategory] {
-        didSet {
-            if let data = try? JSONEncoder().encode(categories) {
-                UserDefaults.standard.set(data, forKey: Self.key)
-            }
-        }
-    }
+    private(set) var groups: [IlotGroup]
+    var toast: Toast?
+    private var history: [[IlotGroup]] = []
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode([IlotCategory].self, from: data), !saved.isEmpty {
-            categories = saved
+           let saved = try? JSONDecoder().decode([IlotGroup].self, from: data), !saved.isEmpty {
+            groups = saved
         } else {
-            categories = IlotMenu.defaults
-            // Les identifiants doivent rester les mêmes d'un lancement à l'autre.
-            if let data = try? JSONEncoder().encode(categories) {
-                UserDefaults.standard.set(data, forKey: Self.key)
-            }
+            groups = Catalog.defaults
+            save()   // les identifiants doivent rester les mêmes d'un lancement à l'autre
         }
     }
 
-    func item(_ id: String) -> IlotItem? {
-        categories.flatMap(\.items).first { $0.id == id }
+    private func save() {
+        if let data = try? JSONEncoder().encode(groups) { UserDefaults.standard.set(data, forKey: Self.key) }
     }
-}
 
-struct KnownApp: Identifiable {
-    let name: String
-    let symbol: String
-    let color: String
-    let url: String
-    var web: String? = nil
-    var id: String { url }
+    func item(_ id: String) -> IlotItem? { groups.flatMap(\.items).first { $0.id == id } }
 
-    static let all: [KnownApp] = [
-        KnownApp(name: "Messages", symbol: "message.fill", color: "green", url: "sms:"),
-        KnownApp(name: "Music", symbol: "music.note", color: "pink", url: "music://"),
-        KnownApp(name: "Maps", symbol: "map.fill", color: "teal", url: "maps://"),
-        KnownApp(name: "Mail", symbol: "envelope.fill", color: "blue", url: "message://"),
-        KnownApp(name: "Notes", symbol: "note.text", color: "yellow", url: "mobilenotes://"),
-        KnownApp(name: "Calendar", symbol: "calendar", color: "red", url: "calshow://"),
-        KnownApp(name: "Photos", symbol: "photo.fill", color: "orange", url: "photos-redirect://"),
-        KnownApp(name: "Shortcuts", symbol: "square.stack.3d.up.fill", color: "indigo", url: "shortcuts://"),
-        KnownApp(name: "Revolut", symbol: "creditcard.fill", color: "orange", url: "revolut://"),
-        KnownApp(name: "YouTube", symbol: "play.rectangle.fill", color: "red", url: "youtube://", web: "https://www.youtube.com"),
-        KnownApp(name: "Spotify", symbol: "music.note.list", color: "green", url: "spotify:", web: "https://open.spotify.com"),
-        KnownApp(name: "WhatsApp", symbol: "phone.bubble.fill", color: "green", url: "whatsapp://"),
-        KnownApp(name: "Instagram", symbol: "camera.fill", color: "purple", url: "instagram://", web: "https://www.instagram.com"),
-        KnownApp(name: "Discord", symbol: "bubble.left.and.bubble.right.fill", color: "indigo", url: "discord://", web: "https://discord.com/app"),
-    ]
+    private func place(_ id: String) -> (Int, Int)? {
+        for (g, group) in groups.enumerated() {
+            if let i = group.items.firstIndex(where: { $0.id == id }) { return (g, i) }
+        }
+        return nil
+    }
+
+    private func change(_ message: String?, _ edit: (inout [IlotGroup]) -> Void) {
+        let before = groups
+        edit(&groups)
+        guard groups != before else { return }
+        history.append(before)
+        save()
+        if let message { toast = Toast(text: message, canUndo: true) }
+    }
+
+    func add(_ item: IlotItem, to group: Int) {
+        guard groups.indices.contains(group), groups[group].items.count < IlotMenu.maxItems else { return }
+        change("\(item.title) est dans ton îlot") { $0[group].items.append(item) }
+    }
+
+    func replace(_ id: String, with item: IlotItem) {
+        guard let (g, i) = place(id) else { return }
+        change("\(item.title) est dans ton îlot") { $0[g].items[i] = item }
+    }
+
+    func update(_ item: IlotItem) {
+        guard let (g, i) = place(item.id) else { return }
+        change(nil) { $0[g].items[i] = item }
+    }
+
+    func remove(_ id: String) {
+        guard let (g, i) = place(id) else { return }
+        change("\(groups[g].items[i].title) est retiré") { $0[g].items.remove(at: i) }
+    }
+
+    /// Échange deux fonctions : les autres gardent leur case.
+    func swap(_ id: String, with other: String) {
+        guard id != other, let (g1, i1) = place(id), let (g2, i2) = place(other) else { return }
+        change("Fonctions échangées") {
+            let first = $0[g1].items[i1]
+            $0[g1].items[i1] = $0[g2].items[i2]
+            $0[g2].items[i2] = first
+        }
+    }
+
+    func reset() { change("Menu de départ remis") { $0 = Catalog.defaults } }
+
+    func undo() {
+        guard let previous = history.popLast() else {
+            toast = Toast(text: "Rien à annuler")
+            return
+        }
+        groups = previous
+        save()
+        toast = Toast(text: "C’est annulé")
+    }
 }

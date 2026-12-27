@@ -1,41 +1,57 @@
+import AlarmKit
 import UIKit
 
-/// Ferme le menu puis lance la fonction choisie.
+/// Lance une fonction depuis l'app, quand l'îlot ne peut pas le faire seul.
 @MainActor
 enum Runner {
-    /// Renvoie un message si la fonction n'a pas pu s'ouvrir.
-    static func run(_ id: String) async -> String? {
+    enum Outcome {
+        case left              // une autre app s'est ouverte
+        case stayed(String)    // on reste dans Îlot, avec ce message
+    }
+
+    static func run(_ id: String) async -> Outcome {
         guard let item = MenuStore.shared.item(id) else {
             await closeIsland()
-            return "Cette fonction n’existe plus. Rouvre l’îlot pour mettre le menu à jour."
+            return .stayed("Cette fonction n’existe plus. Rouvre l’îlot.")
         }
         // On ouvre d'abord, pour rester le moins longtemps possible sur l'écran noir.
-        let message = await run(item)
+        let outcome = await run(item)
         await closeIsland()
-        return message
+        return outcome
+    }
+
+    static func run(_ item: IlotItem) async -> Outcome {
+        switch item.kind {
+        case .torch:
+            guard let on = Torch.toggle() else { return .stayed("La lampe n’est pas disponible pour l’instant.") }
+            Haptics.tap()
+            return .stayed(on ? "Lampe allumée" : "Lampe éteinte")
+        case .timer:
+            let state = try? await AlarmManager.shared.requestAuthorization()
+            return .stayed(state == .authorized
+                ? "Minuteur prêt. Rouvre l’îlot pour choisir la durée."
+                : "Autorise les alarmes dans Réglages > Apps > Îlot.")
+        case .shortcut:
+            guard !item.target.isEmpty, let url = shortcutURL(item) else {
+                return .stayed("Écris le nom du raccourci \(item.title).")
+            }
+            if await UIApplication.shared.open(url, options: [:]) { return .left }
+        case .url:
+            let known = (Catalog.apple + Catalog.others).first { $0.urls.first == item.target }
+            for address in known?.urls ?? [item.target] {
+                if let url = URL(string: address), await UIApplication.shared.open(url, options: [:]) { return .left }
+            }
+        }
+        return .stayed("\(item.title) ne s’ouvre pas. L’app est-elle installée ?")
     }
 
     /// Message affiché quand Raccourcis signale une erreur.
     static func shortcutError(_ url: URL) -> String {
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        let detail = query?.first { $0.name == "errorMessage" }?.value ?? "erreur inconnue"
-        let name = MenuStore.shared.item(url.lastPathComponent).map { "« \($0.target) »" } ?? ""
-        return "Le raccourci \(name) n’a pas marché : \(detail) Vérifie qu’il existe et que son nom est écrit pareil dans Mon menu."
+        guard let item = MenuStore.shared.item(url.lastPathComponent) else { return "Le raccourci n’a pas marché." }
+        return "Le raccourci « \(item.target) » n’a pas marché. Vérifie son nom."
     }
 
-    static func run(_ item: IlotItem) async -> String? {
-        guard let url = url(for: item) else { return "L’adresse de \(item.title) n’est pas valable." }
-        if await UIApplication.shared.open(url, options: [:]) { return nil }
-        if let web = KnownApp.all.first(where: { $0.url == item.target })?.web, let page = URL(string: web),
-           await UIApplication.shared.open(page, options: [:]) {
-            return nil
-        }
-        return "Impossible d’ouvrir \(item.title). L’app est-elle installée ?"
-    }
-
-    private static func url(for item: IlotItem) -> URL? {
-        guard !item.target.isEmpty else { return nil }
-        guard item.kind == .shortcut else { return URL(string: item.target) }
+    private static func shortcutURL(_ item: IlotItem) -> URL? {
         var parts = URLComponents()
         parts.scheme = "shortcuts"
         parts.host = "x-callback-url"

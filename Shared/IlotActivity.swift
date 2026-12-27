@@ -1,23 +1,28 @@
 import ActivityKit
+import AlarmKit
 import AppIntents
 
 struct IlotAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        /// nil = les 3 catégories, sinon la catégorie ouverte.
-        var category: Int?
+        var group = 0
+        /// true : on choisit la durée du minuteur.
+        var picksMinutes = false
+        var torchOn = false
+        /// Fonction refusée par iOS, et petit décalage pour la faire trembler.
+        var failing: String?
+        var nudge = 0
     }
 
     /// Le menu voyage avec l'activité (4 Ko maximum) : pas besoin de dossier partagé.
-    var menu: [IlotCategory]
-    /// true : le choix est renvoyé au raccourci au lieu d'être ouvert par l'app.
+    var menu: [IlotGroup]
+    /// true : le choix est renvoyé au raccourci au lieu d'être lancé par l'app.
     var returnsChoice: Bool
-    var showsNames: Bool
     var usesColor: Bool
 
-    init(menu: [IlotCategory], returnsChoice: Bool, showsNames: Bool, usesColor: Bool) {
-        self.menu = menu.map { category in
-            var light = category
-            light.items = category.items.prefix(IlotMenu.maxItems).map { item in
+    init(menu: [IlotGroup], returnsChoice: Bool, usesColor: Bool) {
+        self.menu = menu.map { group in
+            var light = group
+            light.items = group.items.prefix(IlotMenu.maxItems).map { item in
                 var copy = item
                 copy.target = ""   // inutile à l'affichage
                 return copy
@@ -25,38 +30,24 @@ struct IlotAttributes: ActivityAttributes {
             return light
         }
         self.returnsChoice = returnsChoice
-        self.showsNames = showsNames
         self.usesColor = usesColor
     }
+}
 
-    func category(_ index: Int?) -> IlotCategory? {
-        guard let index, menu.indices.contains(index) else { return nil }
-        return menu[index]
+/// Rien à transmettre au minuteur, mais AlarmKit demande un type.
+nonisolated struct IlotTimer: AlarmMetadata {}
+
+func updateIsland(_ change: (inout IlotAttributes.ContentState) -> Void) async {
+    for activity in Activity<IlotAttributes>.activities {
+        var state = activity.content.state
+        change(&state)
+        await activity.update(ActivityContent(state: state, staleDate: nil))
     }
 }
 
 func closeIsland() async {
     for activity in Activity<IlotAttributes>.activities {
         await activity.end(nil, dismissalPolicy: .immediate)
-    }
-}
-
-/// Change de page dans l'îlot, sans ouvrir l'app. -1 = retour aux catégories.
-struct IslandNavigateIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Changer de page"
-    static let isDiscoverable = false
-
-    @Parameter(title: "Catégorie") var category: Int
-
-    init() {}
-    init(category: Int) { self.category = category }
-
-    func perform() async throws -> some IntentResult {
-        let state = IlotAttributes.ContentState(category: category < 0 ? nil : category)
-        for activity in Activity<IlotAttributes>.activities {
-            await activity.update(ActivityContent(state: state, staleDate: nil))
-        }
-        return .result()
     }
 }
 
@@ -68,11 +59,84 @@ actor ChoiceBox {
     func get() -> String? { value }
 }
 
-/// Choix d'une fonction quand le raccourci attend la réponse.
+// Ces actions sont compilées dans l'app et dans l'îlot, mais iOS les exécute dans l'app.
+
+/// Change de groupe, ou ferme le choix de la durée.
+struct IslandGroupIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Changer de groupe"
+    static let isDiscoverable = false
+    @Parameter(title: "Groupe") var group: Int
+
+    init() {}
+    init(group: Int) { self.group = group }
+
+    func perform() async throws -> some IntentResult {
+        #if ILOT_APP
+        Haptics.islandLight()
+        UserDefaults.standard.set(group, forKey: "lastGroup")
+        #endif
+        await updateIsland {
+            $0.group = group
+            $0.picksMinutes = false
+            $0.failing = nil
+        }
+        return .result()
+    }
+}
+
+/// Lampe et minuteur : tout se passe dans l'îlot.
+struct IslandItemIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Utiliser une fonction"
+    static let isDiscoverable = false
+    @Parameter(title: "Fonction") var item: String
+
+    init() {}
+    init(item: String) { self.item = item }
+
+    func perform() async throws -> some IntentResult {
+        #if ILOT_APP
+        await IslandActions.use(item)
+        #endif
+        return .result()
+    }
+}
+
+struct IslandMinutesIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Lancer un minuteur"
+    static let isDiscoverable = false
+    @Parameter(title: "Minutes") var minutes: Int
+
+    init() {}
+    init(minutes: Int) { self.minutes = minutes }
+
+    func perform() async throws -> some IntentResult {
+        #if ILOT_APP
+        await IslandActions.startTimer(minutes)
+        #endif
+        return .result()
+    }
+}
+
+struct StopTimerIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Arrêter le minuteur"
+    static let isDiscoverable = false
+    @Parameter(title: "Minuteur") var alarm: String
+
+    init() {}
+    init(alarm: String) { self.alarm = alarm }
+
+    func perform() async throws -> some IntentResult {
+        #if ILOT_APP
+        if let id = UUID(uuidString: alarm) { try? AlarmManager.shared.cancel(id: id) }
+        #endif
+        return .result()
+    }
+}
+
+/// Choix d'une fonction quand un raccourci attend la réponse.
 struct IslandChooseIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Choisir une fonction"
     static let isDiscoverable = false
-
     @Parameter(title: "Nom") var name: String
 
     init() {}

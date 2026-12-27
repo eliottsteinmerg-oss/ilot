@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct IlotApp: App {
@@ -7,17 +8,39 @@ struct IlotApp: App {
     }
 }
 
+extension Notification.Name {
+    static let deviceShaken = Notification.Name("deviceShaken")
+}
+
+extension UIWindow {
+    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake { NotificationCenter.default.post(name: .deviceShaken, object: nil) }
+        super.motionEnded(motion, with: event)
+    }
+}
+
 struct RootView: View {
-    @State private var message: String?
-    /// Écran noir pendant qu'on passe d'une app à l'autre, pour ne pas montrer les réglages.
+    @AppStorage("seenIntro") private var seenIntro = false
+    /// Écran noir pendant qu'on passe d'une app à l'autre.
     @State private var covered = true
     @State private var running = false
     @Environment(\.scenePhase) private var scenePhase
+    private let store = MenuStore.shared
 
     var body: some View {
         ZStack {
-            HomeView(message: $message)
+            if seenIntro {
+                HomeView()
+            } else {
+                IntroView(start: 0) { seenIntro = true }
+            }
             if covered { Color.black.ignoresSafeArea() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in
+            // Respecte le réglage « Secouer pour annuler » de l'iPhone.
+            guard seenIntro, UIAccessibility.isShakeToUndoEnabled else { return }
+            withAnimation(.snappy) { store.undo() }
+            Haptics.success()
         }
         .task(id: scenePhase) {
             switch scenePhase {
@@ -33,7 +56,7 @@ struct RootView: View {
         }
         .onOpenURL { url in
             if url.host() == "error" {
-                message = Runner.shortcutError(url)
+                store.toast = Toast(text: Runner.shortcutError(url))
                 return
             }
             // ilot://run/<fonction>
@@ -41,10 +64,13 @@ struct RootView: View {
             running = true
             covered = true
             Task {
-                message = await Runner.run(url.lastPathComponent)
+                let outcome = await Runner.run(url.lastPathComponent)
                 running = false
-                // Si ça a marché, l'app passe en arrière-plan et reste noire jusqu'au retour.
-                if message != nil { covered = false }
+                // Si une app s'est ouverte, la nôtre reste noire jusqu'au retour.
+                if case .stayed(let text) = outcome {
+                    store.toast = Toast(text: text)
+                    covered = false
+                }
             }
         }
     }
