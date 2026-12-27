@@ -5,6 +5,7 @@ enum IlotKind: String, Codable, Hashable {
     case url        // ouvre une app par son adresse
     case shortcut   // lance un raccourci par son nom exact
     case app        // app d'Apple que seul un raccourci peut ouvrir
+    case phone, messages, facetime   // une personne à choisir, ou l'app entière avec un raccourci
     case torch      // même chose pour la lampe : iOS l'éteint si l'app est en arrière-plan
     case timer      // choisit une durée sans quitter l'îlot
 }

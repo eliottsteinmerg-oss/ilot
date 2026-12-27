@@ -28,6 +28,10 @@ final class MenuStore {
                 group.items = group.items.map { item in
                     var item = item
                     if let name = old[item.target] { item.kind = .app; item.target = name }
+                    // Avant la 0.9, ces trois apps ne marchaient qu'avec le raccourci.
+                    if item.kind == .app, let kind = ["Téléphone": IlotKind.phone, "Messages": .messages, "FaceTime": .facetime][item.target] {
+                        item.kind = kind
+                    }
                     if item.kind == .torch { item.target = "Lampe torche" }
                     // Cinq cases par rangée : les noms longs ne tiennent plus.
                     if item.title == "Appareil photo" { item.title = "Caméra" }

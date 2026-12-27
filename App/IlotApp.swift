@@ -26,6 +26,7 @@ struct RootView: View {
     @State private var running = false
     @State private var opening: IlotItem?
     @State private var showsGuide = false
+    @State private var asking: IlotItem?
     @State private var showsTorch = false
     @Environment(\.scenePhase) private var scenePhase
     private let store = MenuStore.shared
@@ -40,6 +41,7 @@ struct RootView: View {
             if covered { OpeningView(item: opening).transition(.identity) }
             if showsTorch { TorchView { showsTorch = false } }
         }
+        .sheet(item: $asking) { PersonSheet(item: $0) }
         .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
         .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in
             // Respecte le réglage « Secouer pour annuler » de l'iPhone.
@@ -84,6 +86,9 @@ struct RootView: View {
                 case .torch:
                     showsTorch = true
                     covered = false
+                case .person(let item):
+                    covered = false
+                    asking = item
                 case .guide:
                     covered = false
                     showsGuide = true

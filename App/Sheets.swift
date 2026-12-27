@@ -11,6 +11,20 @@ struct ItemSheet: View {
             if let item = store.item(id) {
                 List {
                     if item.kind == .shortcut { ShortcutName(item: item) }
+                    if let reach = Reach(item.kind) {
+                        Section {
+                            Button {
+                                PersonPicker.show(reach) { person in
+                                    withAnimation(.snappy) { store.replace(id, with: person) }
+                                    close()
+                                }
+                            } label: {
+                                Label("Choisir une personne", systemImage: "person.crop.circle.badge.plus")
+                            }
+                        } footer: {
+                            Text("Un appui dans l’îlot la joindra directement.")
+                        }
+                    }
                     Section {
                         NavigationLink {
                             AppPicker(title: "Remplacer \(item.title)") { new in
@@ -252,6 +266,15 @@ struct AppPicker: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                Text("Une personne").font(.headline)
+                HStack(spacing: 10) {
+                    ForEach(Reach.allCases) { reach in
+                        cell(IlotItem(title: reach.name, symbol: reach.symbol, color: "green")) {
+                            PersonPicker.show(reach, done: pick)
+                        }
+                    }
+                }
+                Text("Apps d’Apple").font(.headline).padding(.top, 8)
                 LazyVGrid(columns: grid, spacing: 10) {
                     ForEach(free(Catalog.apple)) { cell($0.item) }
                     cell(IlotItem(title: "Raccourci", symbol: "square.stack.3d.up.fill", color: "indigo", kind: .shortcut),
@@ -269,8 +292,8 @@ struct AppPicker: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func cell(_ item: IlotItem, name: String? = nil) -> some View {
-        Button { pick(item) } label: {
+    private func cell(_ item: IlotItem, name: String? = nil, action: (() -> Void)? = nil) -> some View {
+        Button { if let action { action() } else { pick(item) } } label: {
             VStack(spacing: 6) {
                 Image(systemName: item.symbol).font(.system(size: 24, weight: .medium)).frame(height: 30)
                 Text(name ?? item.title).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
@@ -351,7 +374,7 @@ struct ShortcutGuide: View {
                 step(1, "Crée un raccourci et ajoute « Demander un choix dans l’îlot ».")
                 step(2, "Ajoute « Si » (If) : si le résultat est « Appareil photo », alors « Ouvrir l’app » (Open App) > Appareil photo.")
                 step(3, "Refais un « Si » pour chaque nom de la liste. Pour la lampe, utilise « Régler la lampe torche » (Set Flashlight) sur Basculer.")
-                step(4, "Termine par un « Si » : si le résultat contient « :// », alors « Ouvrir les URL » (Open URLs) avec le résultat.")
+                step(4, "Termine par un « Si » : si le résultat contient « : », alors « Ouvrir les URL » (Open URLs) avec le résultat.")
                 step(5, "Choisis ce raccourci pour ton geste.")
             }
             Section {

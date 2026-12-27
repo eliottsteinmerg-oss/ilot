@@ -8,6 +8,7 @@ enum Runner {
         case left              // une autre app s'est ouverte
         case stayed(String)    // on reste dans Îlot, avec ce message
         case torch             // la lampe reste allumée tant qu'Îlot est à l'écran
+        case person(IlotItem)  // il faut choisir qui joindre
         case guide             // il faut le raccourci : on explique comment le créer
     }
 
@@ -28,6 +29,8 @@ enum Runner {
             return .guide
         case .torch:
             return .torch
+        case .phone, .messages, .facetime:
+            return .person(item)
         case .timer:
             let state = try? await AlarmManager.shared.requestAuthorization()
             return .stayed(state == .authorized
@@ -44,7 +47,8 @@ enum Runner {
                 if let url = URL(string: address), await UIApplication.shared.open(url, options: [:]) { return .left }
             }
         }
-        return .stayed("\(item.title) n’est pas installé.")
+        return .stayed(item.target.hasPrefix("tel:") || item.target.hasPrefix("facetime:") || item.target.hasPrefix("sms:")
+            ? "Impossible de joindre \(item.title)." : "\(item.title) n’est pas installé.")
     }
 
     /// Message affiché quand Raccourcis signale une erreur.

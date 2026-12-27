@@ -21,6 +21,7 @@ struct HomeView: View {
     #if DEBUG_SHOTS
     @State private var showsViews = false
     @State private var showsOpening = false
+    @State private var showsPerson = false
     #endif
 
     var body: some View {
@@ -91,6 +92,7 @@ struct HomeView: View {
         .onChange(of: store.groups) { Haptics.tap() }
         #if DEBUG_SHOTS
         .fullScreenCover(isPresented: $showsViews) { IslandGallery() }
+        .sheet(isPresented: $showsPerson) { PersonSheet(item: store.groups[1].items[0]) }
         .overlay { if showsOpening { OpeningView(item: store.groups[2].items[0]) } }
         .task {
             switch UserDefaults.standard.string(forKey: "shot") {
@@ -104,6 +106,7 @@ struct HomeView: View {
             case "views": showsViews = true
             case "look": sheet = .group(store.groups[0].id)
             case "opening": showsOpening = true
+            case "person": showsPerson = true
             case "removed": store.remove(store.groups[0].items[4].id)
             default: break
             }

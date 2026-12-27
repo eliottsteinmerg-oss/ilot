@@ -26,7 +26,7 @@ enum Catalog {
     static let shortcutLink: URL? = nil
 
     /// Les noms à écrire dans les « Si » du raccourci.
-    static var needShortcut: [String] { apple.filter { $0.kind == .app || $0.kind == .torch }.map(\.name) }
+    static var needShortcut: [String] { apple.filter { [.app, .torch, .phone, .messages, .facetime].contains($0.kind) }.map(\.name) }
 
     static let apple: [KnownApp] = [
         KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", kind: .app, label: "Caméra"),
@@ -35,9 +35,9 @@ enum Catalog {
         KnownApp(name: "Notes", symbol: "note.text", color: "yellow", urls: ["mobilenotes://"]),
         KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", kind: .app),
         KnownApp(name: "Plans", symbol: "map.fill", color: "green", urls: ["maps://"]),
-        KnownApp(name: "Téléphone", symbol: "phone.fill", color: "green", kind: .app),
-        KnownApp(name: "Messages", symbol: "message.fill", color: "green", kind: .app),
-        KnownApp(name: "FaceTime", symbol: "video.fill", color: "green", kind: .app),
+        KnownApp(name: "Téléphone", symbol: "phone.fill", color: "green", kind: .phone),
+        KnownApp(name: "Messages", symbol: "message.fill", color: "green", kind: .messages),
+        KnownApp(name: "FaceTime", symbol: "video.fill", color: "green", kind: .facetime),
         KnownApp(name: "Mail", symbol: "envelope.fill", color: "blue", urls: ["message://", "mailto:"]),
         KnownApp(name: "Musique", symbol: "music.note", color: "pink", urls: ["music://"]),
         KnownApp(name: "Photos", symbol: "photo.fill", color: "orange", urls: ["photos-redirect://"]),
