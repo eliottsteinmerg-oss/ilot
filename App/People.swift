@@ -90,11 +90,12 @@ struct PersonSheet: View {
                     Image(systemName: reach.symbol)
                         .font(.system(size: 34, weight: .medium))
                         .foregroundStyle(.green)
-                        .frame(width: 84, height: 84)
+                        .frame(width: 68, height: 68)
                         .background(Color.primary.opacity(0.08), in: Circle())
                     Text(reach.question).font(.title2.bold()).multilineTextAlignment(.center)
                     Text("Choisis une fois. Ensuite, un seul appui dans l’îlot suffira.")
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                     Spacer(minLength: 8)
                     Button {
@@ -106,7 +107,7 @@ struct PersonSheet: View {
                         Text("Choisir une personne").font(.headline).frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.glassProminent)
-                    NavigationLink("Ouvrir plutôt l’app \(item.target)") { ShortcutGuide() }
+                    NavigationLink("Ouvrir plutôt l’app \(Catalog.known(item).map { Lang.word($0.name) } ?? item.target)") { ShortcutGuide() }
                         .frame(minHeight: 44)
                 }
                 .padding(24)

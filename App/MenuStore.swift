@@ -32,7 +32,7 @@ final class MenuStore {
                     if item.kind == .app, let kind = ["Téléphone": IlotKind.phone, "Messages": .messages, "FaceTime": .facetime][item.target] {
                         item.kind = kind
                     }
-                    if item.kind == .torch { item.target = "Lampe torche" }
+                    if item.kind == .torch, !Lang.variants("Lampe torche").contains(item.target) { item.target = "Lampe torche" }
                     return item
                 }
                 return group
