@@ -1,0 +1,38 @@
+name: Fabriquer l'IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer le projet Xcode
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+      - name: Compiler
+        run: |
+          set -o pipefail
+          xcodebuild -project Ilot.xcodeproj -scheme Ilot -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+      - name: Emballer
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Ilot.app Payload/
+          zip -qry Ilot.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ilot-ipa
+          path: Ilot.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: journal-erreurs
+          path: build.log
