@@ -6,12 +6,19 @@ permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Créer le projet Xcode
         run: |
+          if [ "${{ matrix.mac }}" = macos-15-intel ]; then
+            sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          fi
           xcodebuild -version
           brew install xcodegen
           xcodegen generate
@@ -28,11 +35,11 @@ jobs:
           zip -qry Ilot.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Ilot-ipa
+          name: Ilot-ipa-${{ matrix.mac }}
           path: Ilot.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: journal-erreurs
+          name: journal-erreurs-${{ matrix.mac }}
           path: build.log
