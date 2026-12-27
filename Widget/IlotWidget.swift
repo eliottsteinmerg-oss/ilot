@@ -33,13 +33,12 @@ struct IlotLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     IslandLeading(state: context.state)
-                        .frame(height: 41, alignment: .bottom)
-                        .padding(.leading, 30)
+                        .frame(height: 40)
+                        .padding(.leading, 34)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     IslandTrailing(attributes: context.attributes, state: context.state)
-                        .frame(height: 28)
-                        .frame(height: 41, alignment: .bottom)
+                        .frame(height: 40)
                         .padding(.trailing, 32)
                 }
                 DynamicIslandExpandedRegion(.bottom) {

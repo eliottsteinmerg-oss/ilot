@@ -207,11 +207,11 @@ struct IslandGallery: View {
     private func island(_ state: IlotAttributes.ContentState) -> some View {
         VStack(spacing: 4) {
             HStack {
-                IslandLeading(state: state).padding(.leading, 30)
+                IslandLeading(state: state).padding(.leading, 34)
                 Spacer()
-                IslandTrailing(attributes: attributes, state: state).frame(height: 28).padding(.trailing, 32)
+                IslandTrailing(attributes: attributes, state: state).padding(.trailing, 32)
             }
-            .frame(height: 41, alignment: .bottom)
+            .frame(height: 40)
             IslandRow(attributes: attributes, state: state).padding(.horizontal, 18)
             Spacer(minLength: 0)
         }

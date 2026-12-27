@@ -54,20 +54,13 @@ struct IslandLeading: View {
                 .font(.system(size: 16, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
-                .frame(height: 28)
-                .padding(.leading, 4)
         } else {
             Button(intent: IslandGroupIntent(group: state.picksMinutes ? state.group : -1)) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(.white.opacity(0.15), in: Circle())
-                    // Le doigt a plus de place que le cercle.
-                    .padding(.trailing, 24)
-                    .padding(.bottom, 10)
+                    .frame(width: 48, height: 40, alignment: .leading)
                     .contentShape(Rectangle())
-                    .padding(.bottom, -10)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Retour")
