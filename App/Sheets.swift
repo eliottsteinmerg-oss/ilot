@@ -168,6 +168,7 @@ struct AppPicker: View {
 struct SettingsSheet: View {
     let showIntro: () -> Void
     @AppStorage("haptics") private var haptics = true
+    @AppStorage("usesColor") private var usesColor = true
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -181,6 +182,7 @@ struct SettingsSheet: View {
                     NavigationLink { ShortcutGuide() } label: {
                         LabeledContent("Sans écran noir", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
                     }
+                    Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
                 }
                 Section {

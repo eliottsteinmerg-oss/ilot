@@ -29,6 +29,9 @@ final class MenuStore {
                     var item = item
                     if let name = old[item.target] { item.kind = .app; item.target = name }
                     if item.kind == .torch { item.target = "Lampe torche" }
+                    // Cinq cases par rangée : les noms longs ne tiennent plus.
+                    if item.title == "Appareil photo" { item.title = "Caméra" }
+                    if item.title == "Lampe torche" { item.title = "Lampe" }
                     return item
                 }
                 return group

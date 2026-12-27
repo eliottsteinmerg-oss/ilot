@@ -22,8 +22,9 @@ struct IlotAttributes: ActivityAttributes {
     var menu: [IlotGroup]
     /// true : le choix est renvoyé au raccourci au lieu d'être lancé par l'app.
     var returnsChoice: Bool
+    var usesColor: Bool
 
-    init(menu: [IlotGroup], returnsChoice: Bool) {
+    init(menu: [IlotGroup], returnsChoice: Bool, usesColor: Bool) {
         self.menu = menu.map { group in
             var light = group
             light.items = group.items.prefix(IlotMenu.maxItems).map { item in
@@ -34,6 +35,7 @@ struct IlotAttributes: ActivityAttributes {
             return light
         }
         self.returnsChoice = returnsChoice
+        self.usesColor = usesColor
     }
 }
 

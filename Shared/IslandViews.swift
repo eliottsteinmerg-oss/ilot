@@ -1,35 +1,27 @@
 import AppIntents
 import SwiftUI
 
-/// Les couleurs suivent la place, pas la fonction : la case rouge est toujours la première.
-enum Palette {
-    static let items: [Color] = [
-        Color(red: 1, green: 0.23, blue: 0.24), Color(red: 1, green: 0.52, blue: 0.13), Color(red: 1, green: 0.84, blue: 0.29),
-        Color(red: 0.36, green: 0.8, blue: 0.38), Color(red: 0.1, green: 0.42, blue: 0.95),
-    ]
-    static let groups = [items[0], items[2], items[4]]
-
-    static func item(_ index: Int) -> Color { items[index % items.count] }
-    static func group(_ index: Int) -> Color { groups[index % groups.count] }
-    /// Le blanc ne se lit pas sur le jaune.
-    static func ink(on color: Color) -> Color { color == items[2] ? .black.opacity(0.8) : .white }
-}
-
-/// Une case de couleur avec son symbole.
+/// Le symbole et son nom, identiques dans l'îlot et dans l'app.
 struct IlotTile: View {
+    let title: String
     let symbol: String
-    let color: Color
-    var size: CGFloat = 48
+    var tint: Color = .white
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(color)
-            .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.45, weight: .semibold))
-                    .foregroundStyle(Palette.ink(on: color))
-            }
+        VStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 24, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(height: 30)
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 1)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 }
 
@@ -128,16 +120,15 @@ struct IslandRow: View {
     private var groups: some View {
         HStack(spacing: 10) {
             ForEach(Array(attributes.menu.enumerated()), id: \.element.id) { index, group in
-                let color = Palette.group(index)
                 Button(intent: IslandGroupIntent(group: index)) {
                     HStack(spacing: 6) {
                         Image(systemName: group.symbol).font(.system(size: 16, weight: .semibold))
                         Text(group.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(Palette.ink(on: color))
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(color, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -148,16 +139,10 @@ struct IslandRow: View {
         HStack(spacing: 0) {
             ForEach(IlotMenu.minutes, id: \.self) { value in
                 Button(intent: IslandMinutesIntent(minutes: value)) {
-                    RoundedRectangle(cornerRadius: 14.4, style: .continuous)
-                        .fill(Palette.items[1])
-                        .frame(width: 48, height: 48)
-                        .overlay {
-                            VStack(spacing: -2) {
-                                Text("\(value)").font(.system(size: 20, weight: .bold))
-                                Text("min").font(.system(size: 11, weight: .semibold))
-                            }
-                            .foregroundStyle(.white)
-                        }
+                    VStack(spacing: 0) {
+                        Text("\(value)").font(.system(size: 25, weight: .semibold)).foregroundStyle(.white).frame(height: 30)
+                        Text("min").font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+                    }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
                 }
@@ -175,19 +160,18 @@ struct IslandRow: View {
                 .foregroundStyle(.white.opacity(0.7))
         } else {
             HStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in cell(item, index) }
+                ForEach(items) { item in cell(item) }
             }
         }
     }
 
     @ViewBuilder
-    private func cell(_ item: IlotItem, _ index: Int) -> some View {
+    private func cell(_ item: IlotItem) -> some View {
         let failing = state.failing == item.id
-        let tile = IlotTile(symbol: item.symbol, color: Palette.item(index))
+        let tile = IlotTile(title: item.title, symbol: item.symbol,
+                            tint: attributes.usesColor ? IlotMenu.color(item.color) : .white)
             .offset(x: failing ? CGFloat(state.nudge) * 4 : 0)
             .animation(.linear(duration: 0.07), value: state.nudge)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.title)
 

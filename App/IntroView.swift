@@ -107,7 +107,7 @@ struct IntroView: View {
     private var art: some View {
         switch step {
         case 0:
-            GroupCard(group: Catalog.defaults[0], color: Palette.group(0), open: { _ in }, add: {})
+            GroupCard(group: Catalog.defaults[0], usesColor: true, open: { _ in }, add: {})
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .padding(.horizontal, 14)

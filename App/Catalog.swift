@@ -7,10 +7,12 @@ struct KnownApp: Identifiable {
     let color: String
     var kind: IlotKind = .url
     var urls: [String] = []
+    /// Nom plus court pour tenir sous l'icône.
+    var label: String? = nil
     var id: String { name }
 
     var item: IlotItem {
-        IlotItem(title: name, symbol: symbol, color: color, kind: kind, target: urls.first ?? name)
+        IlotItem(title: label ?? name, symbol: symbol, color: color, kind: kind, target: urls.first ?? name)
     }
 }
 
@@ -27,8 +29,8 @@ enum Catalog {
     static var needShortcut: [String] { apple.filter { $0.kind == .app || $0.kind == .torch }.map(\.name) }
 
     static let apple: [KnownApp] = [
-        KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", kind: .app),
-        KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch),
+        KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", kind: .app, label: "Caméra"),
+        KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch, label: "Lampe"),
         KnownApp(name: "Minuteur", symbol: "timer", color: "orange", kind: .timer),
         KnownApp(name: "Notes", symbol: "note.text", color: "yellow", urls: ["mobilenotes://"]),
         KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", kind: .app),

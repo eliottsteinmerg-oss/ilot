@@ -24,7 +24,8 @@ private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttrib
     let activity = try Activity.request(
         attributes: IlotAttributes(
             menu: menu,
-            returnsChoice: returnsChoice
+            returnsChoice: returnsChoice,
+            usesColor: UserDefaults.standard.object(forKey: "usesColor") as? Bool ?? true
         ),
         content: ActivityContent(state: state, staleDate: nil),
         pushType: nil,
