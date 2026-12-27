@@ -16,7 +16,9 @@ struct HomeView: View {
     @Bindable private var store = MenuStore.shared
     @State private var sheet: Sheet?
     @State private var showsGuide = false
-    @AppStorage("usesColor") private var usesColor = false
+    #if DEBUG_SHOTS
+    @State private var showsViews = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -27,7 +29,7 @@ struct HomeView: View {
                         .padding(.horizontal, 4)
                         .padding(.bottom, 4)
                     ForEach(Array(store.groups.enumerated()), id: \.element.id) { index, group in
-                        GroupCard(group: group, usesColor: usesColor,
+                        GroupCard(group: group, color: Palette.group(index),
                                   open: { sheet = .item($0) }, add: { sheet = .add(index) })
                     }
                     Button { tryIsland() } label: {
@@ -77,6 +79,7 @@ struct HomeView: View {
         .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
         .onChange(of: store.groups) { Haptics.tap() }
         #if DEBUG_SHOTS
+        .fullScreenCover(isPresented: $showsViews) { IslandGallery() }
         .task {
             switch UserDefaults.standard.string(forKey: "shot") {
             case "add": sheet = .add(1)
@@ -86,6 +89,7 @@ struct HomeView: View {
                 tryIsland()
             case "settings": sheet = .settings
             case "guide": showsGuide = true
+            case "views": showsViews = true
             case "removed": store.remove(store.groups[0].items[5].id)
             default: break
             }
@@ -107,24 +111,28 @@ struct HomeView: View {
 /// Un groupe, noir comme dans l'îlot.
 struct GroupCard: View {
     let group: IlotGroup
-    let usesColor: Bool
+    let color: Color
     let open: (String) -> Void
     let add: () -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 5)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(group.title)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.leading, 12)
+            HStack(spacing: 6) {
+                Image(systemName: group.symbol).font(.system(size: 13, weight: .semibold))
+                Text(group.title).font(.system(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(Palette.ink(on: color))
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(color, in: Capsule())
+            .padding(.leading, 6)
+            .padding(.bottom, 6)
             LazyVGrid(columns: columns, spacing: 4) {
-                ForEach(group.items) { item in
+                ForEach(Array(group.items.enumerated()), id: \.element.id) { index, item in
                     Button { open(item.id) } label: {
-                        IlotTile(title: item.title, symbol: item.symbol,
-                                 tint: usesColor ? IlotMenu.color(item.color) : .white)
-                            .frame(height: 53)
+                        cell(item.title) { IlotTile(symbol: item.symbol, color: Palette.item(index)) }
                     }
                     .buttonStyle(TileStyle())
                     .draggable(item.id)
@@ -137,9 +145,12 @@ struct GroupCard: View {
                 }
                 if group.items.count < IlotMenu.maxItems {
                     Button(action: add) {
-                        IlotTile(title: "Ajouter", symbol: "plus.circle.fill",
-                                 tint: .blue, titleTint: Color(red: 0.45, green: 0.72, blue: 1))
-                            .frame(height: 53)
+                        cell("Ajouter") {
+                            RoundedRectangle(cornerRadius: 14.4, style: .continuous)
+                                .strokeBorder(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                                .frame(width: 48, height: 48)
+                                .overlay { Image(systemName: "plus").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white) }
+                        }
                     }
                     .buttonStyle(TileStyle())
                     .accessibilityLabel("Ajouter dans \(group.title)")
@@ -154,6 +165,23 @@ struct GroupCard: View {
     }
 }
 
+extension GroupCard {
+    /// Dans l'app, chaque case garde son nom pour s'y retrouver.
+    func cell(_ title: String, @ViewBuilder tile: () -> some View) -> some View {
+        VStack(spacing: 5) {
+            tile()
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 74)
+        .contentShape(Rectangle())
+    }
+}
+
 struct TileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -162,6 +190,40 @@ struct TileStyle: ButtonStyle {
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
+
+#if DEBUG_SHOTS
+/// Les pages de l'îlot à taille réelle, avec la zone que iOS coupe.
+struct IslandGallery: View {
+    private let attributes = IlotAttributes(menu: Catalog.defaults, returnsChoice: true)
+
+    var body: some View {
+        VStack(spacing: 22) {
+            island(.init(battery: 82))
+            ForEach(0..<3) { island(.init(group: $0, battery: 82)) }
+            island(.init(group: 0, battery: 82, picksMinutes: true))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.teal)
+    }
+
+    private func island(_ state: IlotAttributes.ContentState) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                IslandLeading(state: state).padding(.leading, 34)
+                Spacer()
+                IslandTrailing(attributes: attributes, state: state).padding(.trailing, 32)
+            }
+            .frame(height: 40)
+            IslandRow(attributes: attributes, state: state).padding(.horizontal, 22)
+            Spacer(minLength: 0)
+        }
+        .frame(width: 371, height: 112)
+        .clipShape(RoundedRectangle(cornerRadius: 31, style: .continuous).inset(by: 13))
+        .background(.black, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
+        .overlay(alignment: .top) { Capsule().strokeBorder(.white.opacity(0.2)).frame(width: 126, height: 37) }
+    }
+}
+#endif
 
 struct ToastView: View {
     @Bindable private var store = MenuStore.shared

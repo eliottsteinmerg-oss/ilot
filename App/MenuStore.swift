@@ -33,6 +33,14 @@ final class MenuStore {
                 }
                 return group
             }
+            // Un groupe compte cinq cases : la sixième part dans un autre groupe.
+            for index in groups.indices {
+                while groups[index].items.count > IlotMenu.maxItems {
+                    let extra = groups[index].items.removeLast()
+                    if let room = groups.lastIndex(where: { $0.items.count < IlotMenu.maxItems }) { groups[room].items.append(extra) }
+                }
+            }
+            save()
         } else {
             groups = Catalog.defaults
             save()   // les identifiants doivent rester les mêmes d'un lancement à l'autre

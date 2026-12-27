@@ -1,10 +1,16 @@
 import ActivityKit
 import AlarmKit
 import AppIntents
+import Foundation
 
 struct IlotAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        var group = 0
+        /// -1 = accueil, sinon le groupe ouvert.
+        var group = -1
+        /// L'heure et la batterie au moment de l'ouverture.
+        var opened = Date.now
+        var battery = -1
+        var charging = false
         /// true : on choisit la durée du minuteur.
         var picksMinutes = false
         /// Fonction refusée par iOS, et petit décalage pour la faire trembler.
@@ -16,9 +22,8 @@ struct IlotAttributes: ActivityAttributes {
     var menu: [IlotGroup]
     /// true : le choix est renvoyé au raccourci au lieu d'être lancé par l'app.
     var returnsChoice: Bool
-    var usesColor: Bool
 
-    init(menu: [IlotGroup], returnsChoice: Bool, usesColor: Bool) {
+    init(menu: [IlotGroup], returnsChoice: Bool) {
         self.menu = menu.map { group in
             var light = group
             light.items = group.items.prefix(IlotMenu.maxItems).map { item in
@@ -29,7 +34,6 @@ struct IlotAttributes: ActivityAttributes {
             return light
         }
         self.returnsChoice = returnsChoice
-        self.usesColor = usesColor
     }
 }
 
@@ -60,7 +64,7 @@ actor ChoiceBox {
 
 // Ces actions sont compilées dans l'app et dans l'îlot, mais iOS les exécute dans l'app.
 
-/// Change de groupe, ou ferme le choix de la durée.
+/// Ouvre un groupe, ou revient en arrière.
 struct IslandGroupIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Changer de groupe"
     static let isDiscoverable = false
@@ -72,7 +76,6 @@ struct IslandGroupIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         #if ILOT_APP
         Haptics.islandLight()
-        UserDefaults.standard.set(group, forKey: "lastGroup")
         #endif
         await updateIsland {
             $0.group = group

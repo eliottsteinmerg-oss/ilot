@@ -82,7 +82,6 @@ struct ShortcutName: View {
 
 struct LookEditor: View {
     @State var item: IlotItem
-    @AppStorage("usesColor") private var usesColor = false
     private let grid = Array(repeating: GridItem(.flexible(), spacing: 8), count: 6)
 
     var body: some View {
@@ -168,7 +167,6 @@ struct AppPicker: View {
 
 struct SettingsSheet: View {
     let showIntro: () -> Void
-    @AppStorage("usesColor") private var usesColor = false
     @AppStorage("haptics") private var haptics = true
     @Environment(\.dismiss) private var dismiss
 
@@ -183,7 +181,6 @@ struct SettingsSheet: View {
                     NavigationLink { ShortcutGuide() } label: {
                         LabeledContent("Sans écran noir", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? "Installé" : "À installer")
                     }
-                    Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
                 }
                 Section {

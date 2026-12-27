@@ -1,22 +1,30 @@
 import ActivityKit
 import AppIntents
-import Foundation
+import UIKit
 
 extension Notification.Name {
     static let islandOpened = Notification.Name("islandOpened")
+}
+
+/// -1 si iOS ne donne pas le niveau.
+@MainActor
+private func batteryNow() -> (Int, Bool) {
+    let device = UIDevice.current
+    device.isBatteryMonitoringEnabled = true
+    let level = device.batteryLevel
+    return (level < 0 ? -1 : Int((level * 100).rounded()), device.batteryState == .charging || device.batteryState == .full)
 }
 
 @discardableResult
 private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttributes> {
     await closeIsland()
     let menu = await MenuStore.shared.groups
-    let last = UserDefaults.standard.integer(forKey: "lastGroup")
-    let state = IlotAttributes.ContentState(group: menu.indices.contains(last) ? last : 0)
+    let (battery, charging) = await batteryNow()
+    let state = IlotAttributes.ContentState(battery: battery, charging: charging)
     let activity = try Activity.request(
         attributes: IlotAttributes(
             menu: menu,
-            returnsChoice: returnsChoice,
-            usesColor: UserDefaults.standard.bool(forKey: "usesColor")
+            returnsChoice: returnsChoice
         ),
         content: ActivityContent(state: state, staleDate: nil),
         pushType: nil,
