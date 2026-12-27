@@ -58,16 +58,6 @@ enum Catalog {
         KnownApp(name: "Revolut", symbol: "creditcard.fill", color: "blue", urls: ["revolut://"]),
     ]
 
-    static let symbols = [
-        "star.fill", "heart.fill", "bolt.fill", "house.fill", "briefcase.fill", "graduationcap.fill",
-        "message.fill", "phone.fill", "video.fill", "envelope.fill", "person.fill", "person.2.fill",
-        "camera.fill", "photo.fill", "music.note", "headphones", "waveform", "mic.fill",
-        "play.rectangle.fill", "tv.fill", "gamecontroller.fill", "book.fill", "note.text", "checklist",
-        "calendar", "timer", "map.fill", "car.fill", "bus.fill", "tram.fill",
-        "moon.fill", "sun.max.fill", "battery.25percent", "personalhotspot", "wifi", "lock.fill",
-        "creditcard.fill", "dollarsign", "cart.fill", "equal.square.fill", "flashlight.off.fill", "square.stack.3d.up.fill",
-    ]
-
     private static func items(_ names: String...) -> [IlotItem] {
         names.compactMap { name in apple.first { $0.name == name }?.item }
     }

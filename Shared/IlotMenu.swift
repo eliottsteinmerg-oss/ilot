@@ -30,6 +30,8 @@ enum IlotMenu {
     static let maxItems = 5
     static let minutes = [1, 5, 10, 15, 30]
 
+    static let colorNames = ["red", "orange", "yellow", "green", "teal", "blue", "indigo", "purple", "pink", "gray", "white"]
+
     static func color(_ name: String) -> Color {
         switch name {
         case "blue": .blue
@@ -41,6 +43,7 @@ enum IlotMenu {
         case "pink": .pink
         case "purple": .purple
         case "indigo": .indigo
+        case "white": .white
         default: .gray
         }
     }

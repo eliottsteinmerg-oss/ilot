@@ -1,6 +1,20 @@
 import AppIntents
 import SwiftUI
 
+/// Un symbole d'Apple, ou un emoji enregistré sous la forme « emoji:🎧 ».
+struct IlotGlyph: View {
+    let symbol: String
+    let size: CGFloat
+
+    var body: some View {
+        if symbol.hasPrefix("emoji:") {
+            Text(symbol.dropFirst(6)).font(.system(size: size))
+        } else {
+            Image(systemName: symbol).font(.system(size: size, weight: .medium))
+        }
+    }
+}
+
 /// Le symbole et son nom, identiques dans l'îlot et dans l'app.
 struct IlotTile: View {
     let title: String
@@ -9,8 +23,7 @@ struct IlotTile: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            Image(systemName: symbol)
-                .font(.system(size: 24, weight: .medium))
+            IlotGlyph(symbol: symbol, size: 24)
                 .foregroundStyle(tint)
                 .frame(height: 30)
             Text(title)
@@ -122,7 +135,7 @@ struct IslandRow: View {
             ForEach(Array(attributes.menu.enumerated()), id: \.element.id) { index, group in
                 Button(intent: IslandGroupIntent(group: index)) {
                     HStack(spacing: 6) {
-                        Image(systemName: group.symbol).font(.system(size: 16, weight: .semibold))
+                        IlotGlyph(symbol: group.symbol, size: 16)
                         Text(group.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(.white)

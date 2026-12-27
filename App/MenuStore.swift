@@ -87,6 +87,14 @@ final class MenuStore {
         change(nil) { $0[g].items[i] = item }
     }
 
+    func update(_ group: IlotGroup) {
+        guard let index = groups.firstIndex(where: { $0.id == group.id }) else { return }
+        change(nil) {
+            $0[index].title = group.title
+            $0[index].symbol = group.symbol
+        }
+    }
+
     func remove(_ id: String) {
         guard let (g, i) = place(id) else { return }
         change("\(groups[g].items[i].title) est retiré") { $0[g].items.remove(at: i) }

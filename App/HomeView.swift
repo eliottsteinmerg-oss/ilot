@@ -2,11 +2,12 @@ import SwiftUI
 
 struct HomeView: View {
     enum Sheet: Identifiable {
-        case add(Int), item(String), settings, intro
+        case add(Int), item(String), group(String), settings, intro
         var id: String {
             switch self {
             case .add(let group): "add\(group)"
             case .item(let id): id
+            case .group(let id): "group\(id)"
             case .settings: "settings"
             case .intro: "intro"
             }
@@ -31,7 +32,8 @@ struct HomeView: View {
                         .padding(.bottom, 4)
                     ForEach(Array(store.groups.enumerated()), id: \.element.id) { index, group in
                         GroupCard(group: group, usesColor: usesColor,
-                                  open: { sheet = .item($0) }, add: { sheet = .add(index) })
+                                  open: { sheet = .item($0) }, add: { sheet = .add(index) },
+                                  rename: { sheet = .group(group.id) })
                     }
                     Button { tryIsland() } label: {
                         Text("Essayer mon îlot").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
@@ -68,6 +70,12 @@ struct HomeView: View {
                     .presentationDetents([.medium, .large])
                     // Le noir des groupes brouille le verre : fond plein.
                     .presentationBackground(Color(.systemGroupedBackground))
+            case .group(let id):
+                if let group = store.groups.first(where: { $0.id == id }) {
+                    GroupSheet(group: group)
+                        .presentationDetents([.large])
+                        .presentationBackground(Color(.systemGroupedBackground))
+                }
             case .settings:
                 SettingsSheet { sheet = .intro }
                     .presentationDetents([.medium, .large])
@@ -91,6 +99,7 @@ struct HomeView: View {
             case "settings": sheet = .settings
             case "guide": showsGuide = true
             case "views": showsViews = true
+            case "look": sheet = .group(store.groups[0].id)
             case "removed": store.remove(store.groups[0].items[4].id)
             default: break
             }
@@ -115,15 +124,25 @@ struct GroupCard: View {
     let usesColor: Bool
     let open: (String) -> Void
     let add: () -> Void
+    var rename: () -> Void = {}
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 5)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(group.title)
-                .font(.system(size: 16, weight: .semibold))
+            Button(action: rename) {
+                HStack(spacing: 7) {
+                    IlotGlyph(symbol: group.symbol, size: 14)
+                    Text(group.title).font(.system(size: 16, weight: .semibold))
+                    Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
+                }
                 .foregroundStyle(.white)
-                .padding(.leading, 12)
+                .padding(.horizontal, 12)
+                .frame(height: 34)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(TileStyle())
+            .accessibilityLabel("Modifier le groupe \(group.title)")
             LazyVGrid(columns: columns, spacing: 4) {
                 ForEach(group.items) { item in
                     Button { open(item.id) } label: {

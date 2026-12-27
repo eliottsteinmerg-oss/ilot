@@ -42,7 +42,7 @@ struct RootView: View {
                     Color.black
                     if let opening {
                         VStack(spacing: 14) {
-                            Image(systemName: opening.symbol).font(.system(size: 64, weight: .medium)).frame(height: 78)
+                            IlotGlyph(symbol: opening.symbol, size: 64).frame(height: 78)
                             Text(opening.title).font(.title3.weight(.semibold))
                         }
                         .foregroundStyle(.white)
