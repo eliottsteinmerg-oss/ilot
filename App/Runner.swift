@@ -7,6 +7,7 @@ enum Runner {
     enum Outcome {
         case left              // une autre app s'est ouverte
         case stayed(String)    // on reste dans Îlot, avec ce message
+        case guide             // il faut le raccourci : on explique comment le créer
     }
 
     static func run(_ id: String) async -> Outcome {
@@ -22,10 +23,8 @@ enum Runner {
 
     static func run(_ item: IlotItem) async -> Outcome {
         switch item.kind {
-        case .torch:
-            guard let on = Torch.toggle() else { return .stayed("La lampe n’est pas disponible pour l’instant.") }
-            Haptics.tap()
-            return .stayed(on ? "Lampe allumée" : "Lampe éteinte")
+        case .app, .torch:
+            return .guide
         case .timer:
             let state = try? await AlarmManager.shared.requestAuthorization()
             return .stayed(state == .authorized
@@ -42,7 +41,7 @@ enum Runner {
                 if let url = URL(string: address), await UIApplication.shared.open(url, options: [:]) { return .left }
             }
         }
-        return .stayed("\(item.title) ne s’ouvre pas. L’app est-elle installée ?")
+        return .stayed("\(item.title) n’est pas installé.")
     }
 
     /// Message affiché quand Raccourcis signale une erreur.
@@ -51,7 +50,7 @@ enum Runner {
         return "Le raccourci « \(item.target) » n’a pas marché. Vérifie son nom."
     }
 
-    private static func shortcutURL(_ item: IlotItem) -> URL? {
+    nonisolated static func shortcutURL(_ item: IlotItem) -> URL? {
         var parts = URLComponents()
         parts.scheme = "shortcuts"
         parts.host = "x-callback-url"

@@ -15,6 +15,7 @@ struct HomeView: View {
 
     @Bindable private var store = MenuStore.shared
     @State private var sheet: Sheet?
+    @State private var showsGuide = false
     @AppStorage("usesColor") private var usesColor = false
 
     var body: some View {
@@ -73,6 +74,7 @@ struct HomeView: View {
                 IntroView(start: 1) { sheet = nil }
             }
         }
+        .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
         .onChange(of: store.groups) { Haptics.tap() }
         #if DEBUG_SHOTS
         .task {
@@ -83,6 +85,7 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(2))
                 tryIsland()
             case "settings": sheet = .settings
+            case "guide": showsGuide = true
             case "removed": store.remove(store.groups[0].items[5].id)
             default: break
             }
@@ -121,7 +124,7 @@ struct GroupCard: View {
                     Button { open(item.id) } label: {
                         IlotTile(title: item.title, symbol: item.symbol,
                                  tint: usesColor ? IlotMenu.color(item.color) : .white)
-                            .frame(height: 56)
+                            .frame(height: 53)
                     }
                     .buttonStyle(TileStyle())
                     .draggable(item.id)
@@ -136,7 +139,7 @@ struct GroupCard: View {
                     Button(action: add) {
                         IlotTile(title: "Ajouter", symbol: "plus.circle.fill",
                                  tint: .blue, titleTint: Color(red: 0.45, green: 0.72, blue: 1))
-                            .frame(height: 56)
+                            .frame(height: 53)
                     }
                     .buttonStyle(TileStyle())
                     .accessibilityLabel("Ajouter dans \(group.title)")

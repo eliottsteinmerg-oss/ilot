@@ -24,6 +24,8 @@ struct RootView: View {
     /// Écran noir pendant qu'on passe d'une app à l'autre.
     @State private var covered = true
     @State private var running = false
+    @State private var opening: IlotItem?
+    @State private var showsGuide = false
     @Environment(\.scenePhase) private var scenePhase
     private let store = MenuStore.shared
 
@@ -34,8 +36,22 @@ struct RootView: View {
             } else {
                 IntroView(start: 0) { seenIntro = true }
             }
-            if covered { Color.black.ignoresSafeArea() }
+            if covered {
+                // Le temps du passage, on montre ce qui s'ouvre plutôt qu'un écran vide.
+                ZStack {
+                    Color.black
+                    if let opening {
+                        VStack(spacing: 14) {
+                            Image(systemName: opening.symbol).font(.system(size: 64, weight: .medium)).frame(height: 78)
+                            Text(opening.title).font(.title3.weight(.semibold))
+                        }
+                        .foregroundStyle(.white)
+                    }
+                }
+                .ignoresSafeArea()
+            }
         }
+        .sheet(isPresented: $showsGuide) { NavigationStack { ShortcutGuide() } }
         .onReceive(NotificationCenter.default.publisher(for: .deviceShaken)) { _ in
             // Respecte le réglage « Secouer pour annuler » de l'iPhone.
             guard seenIntro, UIAccessibility.isShakeToUndoEnabled else { return }
@@ -47,6 +63,7 @@ struct RootView: View {
             case .background:
                 // iOS garde une image de l'app : autant qu'elle soit noire.
                 covered = true
+                opening = nil
             case .active:
                 try? await Task.sleep(for: .milliseconds(350))
                 if !Task.isCancelled && !running { covered = false }
@@ -62,14 +79,20 @@ struct RootView: View {
             // ilot://run/<fonction>
             guard url.host() == "run" else { return }
             running = true
+            opening = store.item(url.lastPathComponent)
             covered = true
             Task {
                 let outcome = await Runner.run(url.lastPathComponent)
                 running = false
                 // Si une app s'est ouverte, la nôtre reste noire jusqu'au retour.
-                if case .stayed(let text) = outcome {
+                switch outcome {
+                case .left: break
+                case .stayed(let text):
                     store.toast = Toast(text: text)
                     covered = false
+                case .guide:
+                    covered = false
+                    showsGuide = true
                 }
             }
         }

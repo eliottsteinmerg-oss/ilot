@@ -20,7 +20,19 @@ final class MenuStore {
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
            let saved = try? JSONDecoder().decode([IlotGroup].self, from: data), !saved.isEmpty {
-            groups = saved
+            // La 0.5 croyait pouvoir ouvrir ces apps par une adresse.
+            let old = ["camera://": "Appareil photo", "calc://": "Calculette", "mobilephone://": "Téléphone",
+                       "messages://": "Messages", "facetime://": "FaceTime"]
+            groups = saved.map { group in
+                var group = group
+                group.items = group.items.map { item in
+                    var item = item
+                    if let name = old[item.target] { item.kind = .app; item.target = name }
+                    if item.kind == .torch { item.target = "Lampe torche" }
+                    return item
+                }
+                return group
+            }
         } else {
             groups = Catalog.defaults
             save()   // les identifiants doivent rester les mêmes d'un lancement à l'autre

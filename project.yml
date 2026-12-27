@@ -7,8 +7,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "0.5"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "0.6"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   Ilot:
     type: application
@@ -27,7 +27,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSSupportsLiveActivities: true
         NSAlarmKitUsageDescription: Pour lancer un minuteur depuis l’îlot.
-        NSCameraUsageDescription: Pour allumer la lampe torche depuis l’îlot.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:

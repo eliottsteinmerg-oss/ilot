@@ -34,16 +34,18 @@ struct IlotLiveActivity: Widget {
                 // Le titre et les groupes encadrent la caméra.
                 DynamicIslandExpandedRegion(.leading) {
                     IslandTitle(attributes: context.attributes, state: context.state)
-                        .frame(height: 38)
-                        .padding(.leading, 4)
+                        .frame(height: 40)
+                        .padding(.leading, 28)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     GroupButtons(attributes: context.attributes, state: context.state)
-                        .frame(height: 38)
-                        .offset(x: 8)
+                        .frame(height: 40)
+                        .padding(.trailing, 16)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     IslandContent(attributes: context.attributes, state: context.state)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
                 }
             } compactLeading: {
                 Image(systemName: "square.grid.2x2.fill")
@@ -52,9 +54,8 @@ struct IlotLiveActivity: Widget {
             } minimal: {
                 Image(systemName: "square.grid.2x2.fill")
             }
-            .contentMargins(.horizontal, 20, for: .expanded)
-            .contentMargins(.top, 0, for: .expanded)
-            .contentMargins(.bottom, 10, for: .expanded)
+            // iOS coupe le contenu selon ces marges : à zéro, il suit le vrai bord de l'îlot.
+            .contentMargins(.all, 0, for: .expanded)
         }
     }
 }
@@ -137,19 +138,18 @@ struct IslandContent: View {
     @ViewBuilder
     private func cell(_ item: IlotItem) -> some View {
         let failing = state.failing == item.id
-        let lit = item.kind == .torch && state.torchOn
         let tile = IlotTile(
-            title: failing ? (item.kind == .timer ? "Autoriser" : "Réessayer") : lit ? "Allumée" : item.title,
-            symbol: lit ? "flashlight.on.fill" : item.symbol,
-            tint: lit ? .yellow : attributes.usesColor ? IlotMenu.color(item.color) : .white,
-            titleTint: failing ? .orange : lit ? .yellow : .white.opacity(0.8)
+            title: failing ? (item.kind == .timer ? "Autoriser" : "Raccourci") : item.title,
+            symbol: item.symbol,
+            tint: attributes.usesColor ? IlotMenu.color(item.color) : .white,
+            titleTint: failing ? .orange : .white.opacity(0.8)
         )
         .offset(x: failing ? CGFloat(state.nudge) * 4 : 0)
         .animation(.linear(duration: 0.07), value: state.nudge)
 
-        if attributes.returnsChoice {
-            Button(intent: IslandChooseIntent(name: item.title)) { tile }.buttonStyle(.plain)
-        } else if !failing && (item.kind == .torch || item.kind == .timer) {
+        if attributes.returnsChoice && item.kind != .timer {
+            Button(intent: IslandChooseIntent(item: item.id)) { tile }.buttonStyle(.plain)
+        } else if !failing && [.app, .torch, .timer].contains(item.kind) {
             Button(intent: IslandItemIntent(item: item.id)) { tile }.buttonStyle(.plain)
         } else {
             // Le lien passe par notre app, qui ouvre aussitôt la bonne.

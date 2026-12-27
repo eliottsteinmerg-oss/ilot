@@ -11,7 +11,7 @@ private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttrib
     await closeIsland()
     let menu = await MenuStore.shared.groups
     let last = UserDefaults.standard.integer(forKey: "lastGroup")
-    let state = IlotAttributes.ContentState(group: menu.indices.contains(last) ? last : 0, torchOn: Torch.isOn)
+    let state = IlotAttributes.ContentState(group: menu.indices.contains(last) ? last : 0)
     let activity = try Activity.request(
         attributes: IlotAttributes(
             menu: menu,
@@ -40,10 +40,11 @@ struct ShowIslandIntent: LiveActivityIntent {
 /// Le raccourci attend le choix et fait l'action lui-même, sans passer par l'app.
 struct AskIslandIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Demander un choix dans l’îlot"
-    static let description = IntentDescription("Ouvre le menu et renvoie le nom de la fonction choisie, ou un texte vide.")
+    static let description = IntentDescription("Ouvre le menu, puis renvoie l’app choisie, une adresse à ouvrir, ou un texte vide.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         await ChoiceBox.shared.set(nil)
+        UserDefaults.standard.set(true, forKey: "usesShortcut")
         let activity = try await openIsland(returnsChoice: true)
         // iOS coupe une action au bout d'environ 30 secondes.
         for _ in 0..<100 {

@@ -180,6 +180,7 @@ struct SettingsSheet: View {
                         LabeledContent("Ouvrir l’îlot", value: Gesture.current.name)
                     }
                     .foregroundStyle(.primary)
+                    NavigationLink("Raccourci sans écran noir") { ShortcutGuide() }
                     Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
                 }
@@ -195,6 +196,57 @@ struct SettingsSheet: View {
             .navigationTitle("Réglages")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
+        }
+    }
+}
+
+/// Le raccourci qui ouvre tout sans passer par Îlot.
+struct ShortcutGuide: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var copied: String?
+
+    var body: some View {
+        List {
+            Section {
+                Text("Avec ce raccourci, les apps s’ouvrent directement, sans écran noir. C’est aussi le seul moyen d’ouvrir les apps ci-dessous.")
+            }
+            Section("Dans Raccourcis") {
+                step(1, "Crée un raccourci et ajoute « Demander un choix dans l’îlot ».")
+                step(2, "Ajoute « Si » (If) : si le résultat est « Appareil photo », alors « Ouvrir l’app » (Open App) > Appareil photo.")
+                step(3, "Refais un « Si » pour chaque nom de la liste. Pour la lampe, utilise « Régler la lampe torche » (Set Flashlight) sur Basculer.")
+                step(4, "Termine par un « Si » : si le résultat contient « :// », alors « Ouvrir les URL » (Open URLs) avec le résultat.")
+                step(5, "Choisis ce raccourci pour ton geste.")
+            }
+            Section {
+                ForEach(Catalog.needShortcut, id: \.self) { name in
+                    Button {
+                        UIPasteboard.general.string = name
+                        copied = name
+                        Haptics.select()
+                    } label: {
+                        LabeledContent(name) {
+                            Image(systemName: copied == name ? "checkmark" : "doc.on.doc").foregroundStyle(.blue)
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                }
+            } header: {
+                Text("Noms à copier")
+            } footer: {
+                Text("Touche un nom pour le copier, puis colle-le dans le « Si ».")
+            }
+            Button("Ouvrir Raccourcis") { if let url = URL(string: "shortcuts://") { openURL(url) } }
+        }
+        .navigationTitle("Sans écran noir")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(number).").fontWeight(.semibold).monospacedDigit()
+            Text(text)
         }
     }
 }

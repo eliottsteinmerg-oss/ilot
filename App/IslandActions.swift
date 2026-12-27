@@ -1,5 +1,5 @@
 import AlarmKit
-import AVFoundation
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -19,43 +19,16 @@ enum Haptics {
     @MainActor static func success() { if enabled { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
 }
 
-enum Torch {
-    static var isOn: Bool { AVCaptureDevice.default(for: .video)?.torchMode == .on }
-
-    /// Renvoie le nouvel état, ou nil si iOS refuse.
-    static func toggle() -> Bool? {
-        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else { return nil }
-        let turnOn = device.torchMode != .on
-        do {
-            try device.lockForConfiguration()
-            defer { device.unlockForConfiguration() }
-            if turnOn { try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel) } else { device.torchMode = .off }
-        } catch {
-            return nil
-        }
-        return (device.torchMode == .on) == turnOn ? turnOn : nil
-    }
-}
-
 /// Ce que l'îlot sait faire sans ouvrir l'app.
 enum IslandActions {
     static func use(_ id: String) async {
         guard let item = await MenuStore.shared.item(id) else { return }
-        switch item.kind {
-        case .torch:
-            guard let on = Torch.toggle() else { return await fail(id) }
-            Haptics.islandFirm()
-            await updateIsland { $0.torchOn = on; $0.failing = nil }
-        case .timer:
-            guard AlarmManager.shared.authorizationState == .authorized else { return await fail(id) }
-            Haptics.islandLight()
-            await updateIsland { $0.picksMinutes = true; $0.failing = nil }
-        default:
-            break
-        }
+        guard item.kind == .timer, AlarmManager.shared.authorizationState == .authorized else { return await fail(id) }
+        Haptics.islandLight()
+        await updateIsland { $0.picksMinutes = true; $0.failing = nil }
     }
 
-    /// L'icône tremble et propose de réessayer. Pas de fenêtre.
+    /// L'icône tremble et dit ce qui manque. Pas de fenêtre.
     static func fail(_ id: String) async {
         Haptics.islandError()
         for nudge in [-1, 1, -1, 1, 0] {

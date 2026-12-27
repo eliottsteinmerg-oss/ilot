@@ -10,21 +10,29 @@ struct KnownApp: Identifiable {
     var id: String { name }
 
     var item: IlotItem {
-        IlotItem(title: name, symbol: symbol, color: color, kind: kind, target: urls.first ?? "")
+        IlotItem(title: name, symbol: symbol, color: color, kind: kind, target: urls.first ?? name)
     }
 }
 
+extension IlotItem {
+    /// Ce que reçoit le raccourci : le nom d'une app, ou une adresse à ouvrir.
+    var answer: String { kind == .shortcut ? Runner.shortcutURL(self)?.absoluteString ?? "" : target }
+}
+
 enum Catalog {
+    /// Les noms à écrire dans les « Si » du raccourci.
+    static var needShortcut: [String] { apple.filter { $0.kind == .app || $0.kind == .torch }.map(\.name) }
+
     static let apple: [KnownApp] = [
-        KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", urls: ["camera://"]),
+        KnownApp(name: "Appareil photo", symbol: "camera.fill", color: "gray", kind: .app),
         KnownApp(name: "Lampe torche", symbol: "flashlight.off.fill", color: "yellow", kind: .torch),
         KnownApp(name: "Minuteur", symbol: "timer", color: "orange", kind: .timer),
         KnownApp(name: "Notes", symbol: "note.text", color: "yellow", urls: ["mobilenotes://"]),
-        KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", urls: ["calc://", "calculator://"]),
+        KnownApp(name: "Calculette", symbol: "equal.square.fill", color: "orange", kind: .app),
         KnownApp(name: "Plans", symbol: "map.fill", color: "green", urls: ["maps://"]),
-        KnownApp(name: "Téléphone", symbol: "phone.fill", color: "green", urls: ["mobilephone://", "mobilephone-recents://"]),
-        KnownApp(name: "Messages", symbol: "message.fill", color: "green", urls: ["messages://", "sms:"]),
-        KnownApp(name: "FaceTime", symbol: "video.fill", color: "green", urls: ["facetime://", "facetime-audio://"]),
+        KnownApp(name: "Téléphone", symbol: "phone.fill", color: "green", kind: .app),
+        KnownApp(name: "Messages", symbol: "message.fill", color: "green", kind: .app),
+        KnownApp(name: "FaceTime", symbol: "video.fill", color: "green", kind: .app),
         KnownApp(name: "Mail", symbol: "envelope.fill", color: "blue", urls: ["message://", "mailto:"]),
         KnownApp(name: "Musique", symbol: "music.note", color: "pink", urls: ["music://"]),
         KnownApp(name: "Photos", symbol: "photo.fill", color: "orange", urls: ["photos-redirect://"]),

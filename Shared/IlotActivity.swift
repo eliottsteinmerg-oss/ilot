@@ -7,7 +7,6 @@ struct IlotAttributes: ActivityAttributes {
         var group = 0
         /// true : on choisit la durée du minuteur.
         var picksMinutes = false
-        var torchOn = false
         /// Fonction refusée par iOS, et petit décalage pour la faire trembler.
         var failing: String?
         var nudge = 0
@@ -84,7 +83,7 @@ struct IslandGroupIntent: LiveActivityIntent {
     }
 }
 
-/// Lampe et minuteur : tout se passe dans l'îlot.
+/// Le minuteur se règle dans l'îlot. Les autres fonctions passées ici demandent le raccourci.
 struct IslandItemIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Utiliser une fonction"
     static let isDiscoverable = false
@@ -137,14 +136,17 @@ struct StopTimerIntent: LiveActivityIntent {
 struct IslandChooseIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Choisir une fonction"
     static let isDiscoverable = false
-    @Parameter(title: "Nom") var name: String
+    @Parameter(title: "Fonction") var item: String
 
     init() {}
-    init(name: String) { self.name = name }
+    init(item: String) { self.item = item }
 
     func perform() async throws -> some IntentResult {
-        await ChoiceBox.shared.set(name)
+        #if ILOT_APP
+        Haptics.islandFirm()
+        await ChoiceBox.shared.set(MenuStore.shared.item(item)?.answer ?? "")
         await closeIsland()
+        #endif
         return .result()
     }
 }

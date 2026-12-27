@@ -4,7 +4,8 @@ import SwiftUI
 enum IlotKind: String, Codable, Hashable {
     case url        // ouvre une app par son adresse
     case shortcut   // lance un raccourci par son nom exact
-    case torch      // allume la lampe sans quitter l'îlot
+    case app        // app d'Apple que seul un raccourci peut ouvrir
+    case torch      // même chose pour la lampe : iOS l'éteint si l'app est en arrière-plan
     case timer      // choisit une durée sans quitter l'îlot
 }
 
