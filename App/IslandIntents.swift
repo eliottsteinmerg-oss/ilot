@@ -1,37 +1,55 @@
 import ActivityKit
 import AppIntents
 
-/// Test A : l'îlot s'ouvre directement en grand (style « transient » d'Apple).
+@discardableResult
+private func openIsland(returnsChoice: Bool) async throws -> Activity<IlotAttributes> {
+    await closeIsland()
+    let menu = await MenuStore.shared.categories
+    return try Activity.request(
+        attributes: IlotAttributes(menu: menu, returnsChoice: returnsChoice),
+        content: ActivityContent(state: IlotAttributes.ContentState(category: nil), staleDate: nil),
+        pushType: nil,
+        style: .transient   // ouvert en grand, fermé dès qu'on touche ailleurs
+    )
+}
+
+/// L'action principale. Le nom du type ne change pas : les raccourcis déjà créés continuent de marcher.
 struct ShowIslandIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Test A : ouvrir l’îlot"
-    static let description = IntentDescription("Ouvre le menu en grand dans la Dynamic Island.")
+    static let title: LocalizedStringResource = "Ouvrir l’îlot"
+    static let description = IntentDescription("Ouvre ton menu dans la Dynamic Island et lance la fonction choisie.")
 
     func perform() async throws -> some IntentResult {
-        await Runner.closeIsland()
-        _ = try Activity.request(
-            attributes: IlotAttributes(),
-            content: ActivityContent(state: IlotAttributes.ContentState(category: nil), staleDate: nil),
-            pushType: nil,
-            style: .transient
-        )
+        try await openIsland(returnsChoice: false)
         return .result()
     }
 }
 
-/// Test B : l'îlot démarre en petit, puis une alerte le déplie.
-struct ShowIslandAlertIntent: LiveActivityIntent {
-    static let title: LocalizedStringResource = "Test B : îlot avec alerte"
-    static let description = IntentDescription("Ouvre le menu en petit puis le déplie avec une alerte.")
+/// Essai : le raccourci attend le choix et fait l'action lui-même, sans passer par l'app.
+struct AskIslandIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Demander un choix dans l’îlot"
+    static let description = IntentDescription("Ouvre le menu et renvoie le nom de la fonction choisie, ou un texte vide.")
 
-    func perform() async throws -> some IntentResult {
-        await Runner.closeIsland()
-        let content = ActivityContent(state: IlotAttributes.ContentState(category: nil), staleDate: nil)
-        let activity = try Activity.request(attributes: IlotAttributes(), content: content, pushType: nil)
-        try await Task.sleep(for: .milliseconds(500))
-        await activity.update(
-            content,
-            alertConfiguration: AlertConfiguration(title: "Îlot", body: "Choisis une fonction", sound: .default)
-        )
-        return .result()
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        await ChoiceBox.shared.set(nil)
+        let activity = try await openIsland(returnsChoice: true)
+        // iOS coupe une action au bout d'environ 30 secondes.
+        for _ in 0..<100 {
+            if let choice = await ChoiceBox.shared.get() { return .result(value: choice) }
+            if activity.activityState == .dismissed || activity.activityState == .ended {
+                // Le choix peut arriver juste après la fermeture.
+                try await Task.sleep(for: .milliseconds(300))
+                return .result(value: await ChoiceBox.shared.get() ?? "")
+            }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        await closeIsland()
+        return .result(value: "")
+    }
+}
+
+struct IlotShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: ShowIslandIntent(), phrases: ["Ouvrir \(.applicationName)"],
+                    shortTitle: "Ouvrir l’îlot", systemImageName: "square.grid.2x2.fill")
     }
 }

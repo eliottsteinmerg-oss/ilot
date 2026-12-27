@@ -1,60 +1,66 @@
 import SwiftUI
 
-/// Une fonction du menu : un nom, une icône et l'adresse à ouvrir.
-struct IlotItem: Identifiable {
-    let id: String
-    let title: String
-    let symbol: String
-    let color: Color
-    let url: String
-
-    /// Lance un raccourci de l'app Raccourcis par son nom exact.
-    static func shortcut(_ id: String, _ title: String, _ symbol: String, _ color: Color,
-                         named name: String) -> IlotItem {
-        var parts = URLComponents()
-        parts.scheme = "shortcuts"
-        parts.host = "run-shortcut"
-        parts.queryItems = [URLQueryItem(name: "name", value: name)]
-        return IlotItem(id: id, title: title, symbol: symbol, color: color,
-                        url: parts.url?.absoluteString ?? "shortcuts://")
-    }
+/// Ce que fait une fonction du menu.
+enum IlotKind: String, Codable, Hashable, CaseIterable {
+    case url        // ouvre une app par son adresse
+    case shortcut   // lance un raccourci par son nom exact
 }
 
-struct IlotCategory {
-    let title: String
-    let symbol: String
-    let color: Color
-    let items: [IlotItem]
+struct IlotItem: Codable, Hashable, Identifiable {
+    var id = String(UUID().uuidString.prefix(6))
+    var title: String
+    var symbol: String
+    var color: String
+    var kind: IlotKind = .url
+    var target: String = ""
 }
 
-/// Le contenu du menu. Pour l'instant il se modifie ici : 6 fonctions maximum par catégorie.
+struct IlotCategory: Codable, Hashable, Identifiable {
+    var id = String(UUID().uuidString.prefix(6))
+    var title: String
+    var symbol: String
+    var color: String
+    var items: [IlotItem]
+}
+
 enum IlotMenu {
-    static let categories: [IlotCategory] = [
-        IlotCategory(title: "Open app…", symbol: "square.grid.2x2.fill", color: .blue, items: [
-            IlotItem(id: "messages", title: "Messages", symbol: "message.fill", color: .green, url: "sms:"),
-            IlotItem(id: "music", title: "Music", symbol: "music.note", color: .pink, url: "music://"),
-            IlotItem(id: "maps", title: "Maps", symbol: "map.fill", color: .teal, url: "maps://"),
-            IlotItem(id: "revolut", title: "Revolut", symbol: "creditcard.fill", color: .orange, url: "revolut://"),
+    static let maxItems = 6
+
+    static let defaults: [IlotCategory] = [
+        IlotCategory(title: "Open app…", symbol: "square.grid.2x2.fill", color: "blue", items: [
+            IlotItem(title: "Messages", symbol: "message.fill", color: "green", target: "sms:"),
+            IlotItem(title: "Music", symbol: "music.note", color: "pink", target: "music://"),
+            IlotItem(title: "Maps", symbol: "map.fill", color: "teal", target: "maps://"),
+            IlotItem(title: "Revolut", symbol: "creditcard.fill", color: "orange", target: "revolut://"),
         ]),
-        IlotCategory(title: "Utility…", symbol: "slider.horizontal.3", color: .orange, items: [
-            .shortcut("dnd", "Do Not Disturb", "moon.fill", .purple, named: "Do Not Disturb"),
-            .shortcut("power", "Low Power", "battery.25percent", .yellow, named: "Low Power Mode"),
-            .shortcut("hotspot", "Hotspot", "personalhotspot", .green, named: "Personal Hotspot"),
-            .shortcut("reboot", "Reboot", "arrow.clockwise", .red, named: "Reboot"),
+        IlotCategory(title: "Utility…", symbol: "slider.horizontal.3", color: "orange", items: [
+            IlotItem(title: "Do Not Disturb", symbol: "moon.fill", color: "purple", kind: .shortcut, target: "Do Not Disturb"),
+            IlotItem(title: "Low Power", symbol: "battery.25percent", color: "yellow", kind: .shortcut, target: "Low Power Mode"),
+            IlotItem(title: "Hotspot", symbol: "personalhotspot", color: "green", kind: .shortcut, target: "Personal Hotspot"),
+            IlotItem(title: "Reboot", symbol: "arrow.clockwise", color: "red", kind: .shortcut, target: "Reboot"),
         ]),
-        IlotCategory(title: "Other…", symbol: "plus", color: .gray, items: [
-            IlotItem(id: "youtube", title: "YouTube", symbol: "play.rectangle.fill", color: .red, url: "youtube://"),
-            .shortcut("recognize", "Recognize", "waveform", .indigo, named: "Recognize Music"),
-            .shortcut("expense", "Log Expense", "dollarsign", .green, named: "Log Expense"),
+        IlotCategory(title: "Other…", symbol: "plus", color: "gray", items: [
+            IlotItem(title: "YouTube", symbol: "play.rectangle.fill", color: "red", target: "youtube://"),
+            IlotItem(title: "Recognize", symbol: "waveform", color: "indigo", kind: .shortcut, target: "Recognize Music"),
+            IlotItem(title: "Log Expense", symbol: "dollarsign", color: "green", kind: .shortcut, target: "Log Expense"),
         ]),
     ]
 
-    static func item(_ id: String) -> IlotItem? {
-        categories.flatMap(\.items).first { $0.id == id }
-    }
+    static let colorNames = ["blue", "teal", "green", "yellow", "orange", "red", "pink", "purple", "indigo", "brown", "gray"]
 
-    static func category(_ index: Int?) -> IlotCategory? {
-        guard let index, categories.indices.contains(index) else { return nil }
-        return categories[index]
+    static func color(_ name: String) -> Color {
+        switch name {
+        case "blue": .blue
+        case "teal": .teal
+        case "green": .green
+        case "yellow": .yellow
+        case "orange": .orange
+        case "red": .red
+        case "pink": .pink
+        case "purple": .purple
+        case "indigo": .indigo
+        case "brown": .brown
+        default: .gray
+        }
     }
 }

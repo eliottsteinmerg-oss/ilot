@@ -15,13 +15,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Créer le projet Xcode
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ matrix.mac }}" = macos-15-intel ]; then
             sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           fi
           xcodebuild -version
-          brew install xcodegen
-          xcodegen generate
+          # Le programme tout prêt est bien plus rapide que Homebrew sur Mac Intel.
+          if gh release download --repo yonaskolb/XcodeGen --pattern xcodegen.zip && unzip -q xcodegen.zip -d "$RUNNER_TEMP"; then
+            "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          else
+            brew install xcodegen
+            xcodegen generate
+          fi
       - name: Compiler
         run: |
           set -o pipefail
