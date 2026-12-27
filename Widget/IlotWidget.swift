@@ -29,6 +29,7 @@ struct IlotLiveActivity: Widget {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .offset(y: 8)   // à la hauteur du titre
                         .accessibilityLabel("Retour")
                     }
                 }
@@ -86,7 +87,8 @@ struct GlyphRow: View {
             }
         }
         .id(category ?? -1)
-        .transition(.blurReplace)
+        // L'ancienne page part aussitôt, sinon elle passe sur le titre.
+        .transition(.asymmetric(insertion: .blurReplace, removal: .identity))
     }
 }
 
@@ -98,16 +100,15 @@ struct Glyph: View {
     let attributes: IlotAttributes
 
     /// Moins il y a de fonctions, plus les symboles sont grands.
-    private var size: CGFloat { count <= 3 ? 32 : (count == 4 ? 29 : 25) }
+    private var size: CGFloat { count <= 3 ? 30 : (count == 4 ? 28 : 24) }
 
     var body: some View {
         VStack(spacing: 5) {
             Image(systemName: symbol)
-                .resizable()
-                .scaledToFit()
-                .fontWeight(.medium)
+                // Une taille de police garde l'équilibre prévu par Apple entre les symboles.
+                .font(.system(size: size, weight: .medium))
                 .foregroundStyle(attributes.usesColor ? IlotMenu.color(color) : .white)
-                .frame(width: size * 1.15, height: size)
+                .frame(height: size * 1.2)
             if attributes.showsNames {
                 Text(title)
                     .font(.system(size: 11))
