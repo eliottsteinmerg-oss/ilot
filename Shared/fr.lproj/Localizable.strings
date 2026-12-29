@@ -1,3 +1,12 @@
+"iOS n’autorise que Raccourcis à ouvrir Appareil photo, Calculette, Téléphone, Messages et FaceTime. Ajoute le raccourci « Ilot » une fois, et Îlot les ouvrira." = "iOS n’autorise que Raccourcis à ouvrir Appareil photo, Calculette, Téléphone, Messages et FaceTime. Ajoute le raccourci « Ilot » une fois, et Îlot les ouvrira.";
+"Le raccourci « Ilot » est ajouté" = "Le raccourci « Ilot » est ajouté";
+"Active ceci quand « Ilot » est dans ton app Raccourcis. Garde bien ce nom." = "Active ceci quand « Ilot » est dans ton app Raccourcis. Garde bien ce nom.";
+"Dans Raccourcis, crée un raccourci avec « Demander un choix dans l’îlot »." = "Dans Raccourcis, crée un raccourci avec « Demander un choix dans l’îlot ».";
+"Ajoute « Exécuter le raccourci », choisis « Ilot », et donne-lui le résultat en entrée." = "Ajoute « Exécuter le raccourci », choisis « Ilot », et donne-lui le résultat en entrée.";
+"Choisis ce nouveau raccourci pour ton geste." = "Choisis ce nouveau raccourci pour ton geste.";
+"Encore plus direct" = "Encore plus direct";
+"Les apps s’ouvrent alors sans passer par Îlot, et le flash s’allume sur place." = "Les apps s’ouvrent alors sans passer par Îlot, et le flash s’allume sur place.";
+"Ouverture des apps" = "Ouverture des apps";
 "Minuteur terminé" = "Minuteur terminé";
 "OK" = "OK";
 "Minuteur" = "Minuteur";

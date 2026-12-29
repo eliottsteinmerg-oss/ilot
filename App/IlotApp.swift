@@ -69,6 +69,12 @@ struct RootView: View {
                 store.toast = Toast(text: Runner.shortcutError(url))
                 return
             }
+            if url.host() == "helper-error" {
+                Helper.installed = false
+                covered = false
+                showsGuide = true
+                return
+            }
             // ilot://torch/<intensité>
             if url.host() == "torch" {
                 Task { await closeIsland() }

@@ -1,3 +1,12 @@
+"iOS n’autorise que Raccourcis à ouvrir Appareil photo, Calculette, Téléphone, Messages et FaceTime. Ajoute le raccourci « Ilot » une fois, et Îlot les ouvrira." = "iOS only lets Shortcuts open Camera, Calculator, Phone, Messages and FaceTime. Add the “Ilot” shortcut once, and Îlot will open them.";
+"Le raccourci « Ilot » est ajouté" = "The “Ilot” shortcut is added";
+"Active ceci quand « Ilot » est dans ton app Raccourcis. Garde bien ce nom." = "Turn this on once “Ilot” is in your Shortcuts app. Keep that exact name.";
+"Dans Raccourcis, crée un raccourci avec « Demander un choix dans l’îlot »." = "In Shortcuts, create a shortcut with “Ask in the island”.";
+"Ajoute « Exécuter le raccourci », choisis « Ilot », et donne-lui le résultat en entrée." = "Add “Run Shortcut”, choose “Ilot”, and give it the result as input.";
+"Choisis ce nouveau raccourci pour ton geste." = "Choose this new shortcut for your gesture.";
+"Encore plus direct" = "Even more direct";
+"Les apps s’ouvrent alors sans passer par Îlot, et le flash s’allume sur place." = "Apps then open without going through Îlot, and the flashlight turns on in place.";
+"Ouverture des apps" = "Opening apps";
 "Minuteur terminé" = "Timer done";
 "OK" = "OK";
 "Minuteur" = "Timer";

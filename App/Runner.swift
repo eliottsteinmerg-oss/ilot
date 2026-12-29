@@ -24,6 +24,10 @@ enum Runner {
     }
 
     static func run(_ item: IlotItem) async -> Outcome {
+        // iOS nous interdit d'ouvrir ces apps ; le raccourci « Ilot », lui, en a le droit.
+        if Helper.opens(item), Helper.installed, let url = Helper.url(item) {
+            return await UIApplication.shared.open(url, options: [:]) ? .left : .guide
+        }
         switch item.kind {
         case .app:
             return .guide
@@ -65,6 +69,33 @@ enum Runner {
         parts.queryItems = [
             URLQueryItem(name: "name", value: item.target),
             URLQueryItem(name: "x-error", value: "ilot://error/\(item.id)"),
+        ]
+        return parts.url
+    }
+}
+
+/// Le raccourci « Ilot », à ajouter une seule fois.
+enum Helper {
+    static let name = "Ilot"
+    static let key = "helperInstalled"
+    /// iOS ne permet pas de le vérifier : l'utilisateur le confirme, et une erreur l'efface.
+    static var installed: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    static func opens(_ item: IlotItem) -> Bool { [.app, .phone, .messages, .facetime].contains(item.kind) }
+
+    static func url(_ item: IlotItem) -> URL? {
+        var parts = URLComponents()
+        parts.scheme = "shortcuts"
+        parts.host = "x-callback-url"
+        parts.path = "/run-shortcut"
+        parts.queryItems = [
+            URLQueryItem(name: "name", value: name),
+            URLQueryItem(name: "input", value: "text"),
+            URLQueryItem(name: "text", value: item.target),
+            URLQueryItem(name: "x-error", value: "ilot://helper-error"),
         ]
         return parts.url
     }

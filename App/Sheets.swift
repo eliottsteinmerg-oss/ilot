@@ -321,7 +321,7 @@ struct SettingsSheet: View {
                     }
                     .foregroundStyle(.primary)
                     NavigationLink { ShortcutGuide() } label: {
-                        LabeledContent("Ouverture directe", value: UserDefaults.standard.bool(forKey: "usesShortcut") ? L("Installé") : L("À installer"))
+                        LabeledContent("Ouverture des apps", value: Helper.installed ? L("Installé") : L("À installer"))
                     }
                     Toggle("Icônes en couleur", isOn: $usesColor)
                     Toggle("Vibrations", isOn: $haptics)
@@ -346,59 +346,33 @@ struct SettingsSheet: View {
 struct ShortcutGuide: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @State private var copied: String?
-    /// Vrai dès que le raccourci a interrogé l'îlot une première fois.
-    @AppStorage("usesShortcut") private var installed = false
+    @AppStorage(Helper.key) private var added = false
 
     var body: some View {
         List {
             Section {
-                Text("Avec ce raccourci, les apps s’ouvrent directement, sans passer par Îlot, et la lampe s’allume sur place. C’est aussi le seul moyen d’ouvrir les apps ci-dessous.")
-            }
-            if installed {
-                Section {
-                    Label("Ton raccourci marche", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text(Gesture.current == .backTap
-                         ? "Si l’îlot affiche encore « Raccourci » sous une app, ton geste lance l’ancien raccourci. Choisis le nouveau dans Réglages > Accessibilité > Toucher > Toucher le dos de l’appareil."
-                         : "Si l’îlot affiche encore « Raccourci » sous une app, ton geste lance l’ancien raccourci. Choisis le nouveau dans Réglages > Bouton Action.")
-                }
-            }
-            if let link = Catalog.shortcutLink {
-                Section {
-                    Button(installed ? "Installer à nouveau" : "Installer le raccourci") { openURL(link) }
-                } footer: {
-                    Text("Raccourcis s’ouvre. Touche Ajouter, puis choisis ce raccourci pour ton geste.")
-                }
-            }
-            Section("Dans Raccourcis") {
-                step(1, "Crée un raccourci et ajoute « Demander un choix dans l’îlot ».")
-                step(2, "Ajoute « Si » : si le résultat est « \(Catalog.needShortcut[0]) », alors « Ouvrir l’app » et choisis cette app.")
-                step(3, "Refais un « Si » pour chaque nom de la liste.")
-                step(4, "Pour le flash : si le résultat contient « \(Catalog.torchName) », alors « Obtenir les nombres de l’entrée », puis « Régler la lampe torche » avec ce nombre comme intensité. Ajoute un « Si » avec « \(Catalog.torchName) 0 » pour l’éteindre.")
-                step(5, "Termine par un « Si » : si le résultat contient « : », alors « Ouvrir les URL » avec le résultat.")
-                step(6, "Choisis ce raccourci pour ton geste.")
+                Text("iOS n’autorise que Raccourcis à ouvrir Appareil photo, Calculette, Téléphone, Messages et FaceTime. Ajoute le raccourci « Ilot » une fois, et Îlot les ouvrira.")
             }
             Section {
-                ForEach(Catalog.needShortcut, id: \.self) { name in
-                    Button {
-                        UIPasteboard.general.string = name
-                        copied = name
-                        Haptics.select()
-                    } label: {
-                        LabeledContent(name) {
-                            Image(systemName: copied == name ? "checkmark" : "doc.on.doc").foregroundStyle(.blue)
-                        }
-                    }
-                    .foregroundStyle(.primary)
+                if let link = Catalog.shortcutLink {
+                    Button("Installer le raccourci") { openURL(link) }
                 }
-            } header: {
-                Text("Noms à copier")
+                Toggle("Le raccourci « Ilot » est ajouté", isOn: $added)
             } footer: {
-                Text("Touche un nom pour le copier, puis colle-le dans le « Si ».")
+                Text("Active ceci quand « Ilot » est dans ton app Raccourcis. Garde bien ce nom.")
             }
-            Button("Ouvrir Raccourcis") { if let url = URL(string: "shortcuts://") { openURL(url) } }
+            Section {
+                step(1, "Dans Raccourcis, crée un raccourci avec « Demander un choix dans l’îlot ».")
+                step(2, "Ajoute « Exécuter le raccourci », choisis « Ilot », et donne-lui le résultat en entrée.")
+                step(3, "Choisis ce nouveau raccourci pour ton geste.")
+                Button("Ouvrir Raccourcis") { if let url = URL(string: "shortcuts://") { openURL(url) } }
+            } header: {
+                Text("Encore plus direct")
+            } footer: {
+                Text("Les apps s’ouvrent alors sans passer par Îlot, et le flash s’allume sur place.")
+            }
         }
-        .navigationTitle("Ouverture directe")
+        .navigationTitle("Ouverture des apps")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
     }

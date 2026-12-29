@@ -26,8 +26,6 @@ enum Catalog {
     /// Lien iCloud du raccourci prêt à installer. nil tant qu'il n'existe pas.
     static let shortcutLink: URL? = nil
 
-    private static let shortcutKinds: [IlotKind] = [.app, .torch, .phone, .messages, .facetime]
-
     /// L'app d'origine d'une case, même si son nom a été changé.
     static func known(_ item: IlotItem) -> KnownApp? {
         (apple + others).first { app in
@@ -38,14 +36,6 @@ enum Catalog {
             case .shortcut: return false
             default: return true
             }
-        }
-    }
-
-    /// Les noms à écrire dans les « Si » du raccourci : ceux que l'îlot renvoie vraiment.
-    @MainActor static var needShortcut: [String] {
-        let mine = MenuStore.shared.groups.flatMap(\.items)
-        return apple.filter { shortcutKinds.contains($0.kind) }.map { app in
-            mine.first { known($0)?.id == app.id }?.target ?? Lang.word(app.name)
         }
     }
 
